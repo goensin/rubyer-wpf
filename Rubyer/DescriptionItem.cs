@@ -1,5 +1,4 @@
-﻿using System;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Windows;
@@ -21,11 +20,18 @@ namespace Rubyer
 
         #region properties
 
-        /// <summary>
-        /// 描述
-        /// </summary>
         public static readonly DependencyProperty DescriptionProperty =
-            DependencyProperty.Register("Description", typeof(object), typeof(DescriptionItem), new PropertyMetadata(default(object)));
+            DependencyProperty.Register("Description", typeof(object), typeof(DescriptionItem), new FrameworkPropertyMetadata(default(object),
+                FrameworkPropertyMetadataOptions.AffectsMeasure |
+                FrameworkPropertyMetadataOptions.AffectsParentMeasure,
+                OnDescriptionChanged));
+
+        private static void OnDescriptionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var descriptionItem = (DescriptionItem)d;
+            var description = descriptionItem.TryGetParentFromVisualTree<Description>();
+            description?.InvalidateMeasure();
+        }
 
         /// <summary>
         /// 描述
