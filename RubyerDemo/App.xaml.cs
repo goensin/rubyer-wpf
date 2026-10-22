@@ -65,6 +65,7 @@ namespace RubyerDemo
             services.AddSingleton<DialogViewModel>();
             services.AddSingleton<StepBarViewModel>();
             services.AddSingleton<DescriptionViewModel>();
+            services.AddSingleton<PropertyGridViewModel>();
             services.AddSingleton<HamburgerMenuViewModel>();
             services.AddSingleton<TextBoxViewModel>();
             services.AddSingleton<PasswordBoxViewModel>();

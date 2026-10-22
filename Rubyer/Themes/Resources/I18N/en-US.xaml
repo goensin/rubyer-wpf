@@ -25,6 +25,11 @@
     <system:String x:Key="I18N_Clock_Second">s</system:String>
     <system:String x:Key="I18N_Clock_Ok">OK</system:String>
 
+    <system:String x:Key="I18N_PropertyGrid_Search">Search properties</system:String>
+    <system:String x:Key="I18N_PropertyGrid_Empty">No object selected</system:String>
+    <system:String x:Key="I18N_PropertyGrid_NoProperty">No properties</system:String>
+    <system:String x:Key="I18N_PropertyGrid_Misc">Misc</system:String>
+
     <system:String x:Key="I18N_Info">Info</system:String>
     <system:String x:Key="I18N_Question">Confirm</system:String>
     <system:String x:Key="I18N_Warning">Warning</system:String>

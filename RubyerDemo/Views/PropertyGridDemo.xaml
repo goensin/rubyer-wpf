@@ -1,0 +1,59 @@
+<UserControl x:Class="RubyerDemo.Views.PropertyGridDemo"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:RubyerDemo.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:rubyer="http://rubyer.io/winfx/xaml/toolkit"
+             xmlns:smtx="clr-namespace:ShowMeTheXAML;assembly=ShowMeTheXAML"
+             xmlns:viewmodels="clr-namespace:RubyerDemo.ViewModels"
+             d:DataContext="{d:DesignInstance Type=viewmodels:PropertyGridViewModel}"
+             mc:Ignorable="d">
+    <smtx:XamlDisplay UniqueKey="PropertyGridDemo">
+        <ScrollViewer>
+            <Grid Margin="10" rubyer:PanelHelper.Spacing="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <controls:ControlDisplay Title="PropertyGrid" Description="通过 SelectedObject 编辑对象属性。支持 DisplayName、Description、Category、ReadOnly、Browsable 和 Display。&#x000A;布尔、枚举、数值、日期、颜色和可从字符串转换的类型会使用对应编辑器，复杂对象可展开。">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel rubyer:PanelHelper.Spacing="16" Orientation="Horizontal">
+                            <CheckBox Content="显示分类" IsChecked="{Binding ShowCategories}" />
+                            <CheckBox Content="只读" IsChecked="{Binding IsReadOnly}" />
+                            <Button Padding="12 4"
+                                    Command="{Binding RenameCommand}"
+                                    Content="外部修改姓名" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding LastChange}" />
+                        </StackPanel>
+                        <rubyer:PropertyGrid Grid.Row="1"
+                                             Width="400"
+                                             Height="520"
+                                             Margin="0 10 0 0"
+                                             IsReadOnly="{Binding IsReadOnly}"
+                                             LabelWidth="140"
+                                             PropertyValueChanged="PropertyGrid_PropertyValueChanged"
+                                             SelectedObject="{Binding SelectedObject}"
+                                             ShowCategories="{Binding ShowCategories}" />
+                    </Grid>
+                </controls:ControlDisplay>
+
+                <controls:ControlDisplay Title="当前值"
+                                         Grid.Row="1"
+                                         Description="属性修改会写回对象，外部修改也会刷新到属性网格。">
+                    <TextBlock>
+                        <Run Text="{Binding SelectedObject.Summary, Mode=OneWay}" />
+                        <Run Text=" | " />
+                        <Run Text="{Binding SelectedObject.Remark, Mode=OneWay}" />
+                        <Run Text=" | " />
+                        <Run Text="{Binding SelectedObject.Address.City, Mode=OneWay}" />
+                    </TextBlock>
+                </controls:ControlDisplay>
+            </Grid>
+        </ScrollViewer>
+    </smtx:XamlDisplay>
+</UserControl>
