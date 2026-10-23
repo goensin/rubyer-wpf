@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -38,7 +39,8 @@ namespace Rubyer
                 ? _value.GetType()
                 : Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
             EditorKind = ResolveEditorKind();
-            _forceReadOnly = EditorKind == PropertyGridEditorKind.Text && IsCollection(PropertyType);
+            _forceReadOnly = EditorKind == PropertyGridEditorKind.Text && IsCollection(PropertyType)
+                || IsReadOnlyCollection(_value);
             _isReadOnly = gridReadOnly || _descriptorReadOnly || _forceReadOnly;
             EnumValues = CreateEnumValues();
             NumericType = IsIntegral(EditType) ? NumericType.Int : NumericType.Double;
@@ -455,7 +457,7 @@ namespace Rubyer
                 type = _value.GetType();
             }
 
-            if (type.IsArray && type.GetArrayRank() == 1)
+            if (IsEditableCollection(type))
             {
                 return PropertyGridEditorKind.Array;
             }
@@ -506,20 +508,18 @@ namespace Rubyer
                 return;
             }
 
-            if (!(_value is Array array) || array.Rank != 1)
+            if (!TryGetCollectionItems(_value, out IList items, out Type elementType))
             {
                 _arrayItems.Clear();
                 return;
             }
 
-            if (_arrayItems.Count != array.Length)
+            if (_arrayItems.Count != items.Count)
             {
                 _arrayItems.Clear();
-                int lowerBound = array.GetLowerBound(0);
-                Type elementType = array.GetType().GetElementType();
-                for (int i = 0; i < array.Length; i++)
+                for (int i = 0; i < items.Count; i++)
                 {
-                    var descriptor = new PropertyGridArrayIndexPropertyDescriptor(this, lowerBound + i, elementType);
+                    var descriptor = CreateCollectionItemDescriptor(items, i, elementType);
                     _arrayItems.Add(new PropertyGridProperty(this, descriptor, Category, $"[{i}]", string.Empty, i, IsReadOnly));
                 }
 
@@ -581,6 +581,100 @@ namespace Rubyer
         {
             type = Nullable.GetUnderlyingType(type) ?? type;
             return type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type);
+        }
+
+        private static bool IsEditableCollection(Type type)
+        {
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            if (!IsCollection(type) || type == typeof(string))
+            {
+                return false;
+            }
+
+            return !type.IsArray || type.GetArrayRank() == 1;
+        }
+
+        private PropertyDescriptor CreateCollectionItemDescriptor(IList items, int index, Type elementType)
+        {
+            if (items is Array)
+            {
+                return new PropertyGridArrayIndexPropertyDescriptor(this, index, elementType);
+            }
+
+            return new PropertyGridCollectionIndexPropertyDescriptor(this, index, elementType);
+        }
+
+        private static bool TryGetCollectionItems(object value, out IList items, out Type elementType)
+        {
+            items = null;
+            elementType = typeof(object);
+            if (value is string || value == null)
+            {
+                return false;
+            }
+
+            if (value is Array array)
+            {
+                if (array.Rank != 1)
+                {
+                    return false;
+                }
+
+                items = array;
+                elementType = array.GetType().GetElementType() ?? typeof(object);
+                return true;
+            }
+
+            if (value is IList list)
+            {
+                items = list;
+                elementType = GetCollectionElementType(value.GetType()) ?? typeof(object);
+                return true;
+            }
+
+            if (value is IEnumerable enumerable)
+            {
+                var values = new ArrayList();
+                foreach (var item in enumerable)
+                {
+                    values.Add(item);
+                }
+
+                items = values;
+                elementType = GetCollectionElementType(value.GetType()) ?? typeof(object);
+                return true;
+            }
+
+            return false;
+        }
+
+        private static Type GetCollectionElementType(Type type)
+        {
+            if (type.IsArray)
+            {
+                return type.GetElementType();
+            }
+
+            var enumerableType = typeof(IEnumerable<>);
+            foreach (var interfaceType in type.GetInterfaces())
+            {
+                if (interfaceType.IsGenericType && interfaceType.GetGenericTypeDefinition() == enumerableType)
+                {
+                    return interfaceType.GetGenericArguments()[0];
+                }
+            }
+
+            return type.IsGenericType ? type.GetGenericArguments()[0] : typeof(object);
+        }
+
+        private static bool IsReadOnlyCollection(object value)
+        {
+            if (value is string || value == null || value is Array || value is IList list && !list.IsReadOnly && !list.IsFixedSize)
+            {
+                return false;
+            }
+
+            return value is IEnumerable;
         }
 
         private static bool Contains(string source, string filter)

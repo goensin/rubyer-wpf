@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rubyer.Commons;
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -229,6 +231,20 @@ namespace RubyerDemo.ViewModels
             new PropertyGridAddress { City = "杭州", Street = "西湖区" },
             new PropertyGridAddress { City = "上海", Street = "浦东新区" },
         };
+
+        /// <summary>
+        /// 可编辑列表
+        /// </summary>
+        [Category("数组")]
+        [DisplayName("联系人列表")]
+        public ObservableCollection<string> Contacts { get; } = new ObservableCollection<string> { "张三", "李四" };
+
+        /// <summary>
+        /// 只读序列
+        /// </summary>
+        [Category("数组")]
+        [DisplayName("只读编号")]
+        public IEnumerable<int> ReadOnlyNumbers { get; } = new List<int> { 1, 2, 3 };
 
         /// <summary>
         /// 地址
