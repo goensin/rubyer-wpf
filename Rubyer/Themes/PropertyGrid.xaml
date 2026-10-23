@@ -205,6 +205,8 @@
         <Setter Property="LabelWidth" Value="160" />
         <Setter Property="Padding" Value="4" />
         <Setter Property="HorizontalLabelAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalLabelAlignment" Value="Center" />
         <Setter Property="rubyer:ControlHelper.CornerRadius" Value="{DynamicResource AllContainerCornerRadius}" />
         <Setter Property="rubyer:ControlHelper.SelectedBrush" Value="{DynamicResource Primary}" />
