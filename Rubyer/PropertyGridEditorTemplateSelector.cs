@@ -48,6 +48,11 @@ namespace Rubyer
         /// </summary>
         public DataTemplate ExpandableTemplate { get; set; }
 
+        /// <summary>
+        /// 数组编辑器模板
+        /// </summary>
+        public DataTemplate ArrayTemplate { get; set; }
+
         /// <inheritdoc/>
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
         {
@@ -63,6 +68,7 @@ namespace Rubyer
                     PropertyGridEditorKind.Color => ColorTemplate,
                     PropertyGridEditorKind.Brush => BrushTemplate,
                     PropertyGridEditorKind.Expandable => ExpandableTemplate,
+                    PropertyGridEditorKind.Array => ArrayTemplate,
                     _ => TextTemplate,
                 };
             }

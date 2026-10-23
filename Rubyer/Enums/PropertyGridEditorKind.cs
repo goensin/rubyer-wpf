@@ -44,5 +44,10 @@ namespace Rubyer
         /// 可展开的复杂对象
         /// </summary>
         Expandable,
+
+        /// <summary>
+        /// 数组
+        /// </summary>
+        Array,
     }
 }

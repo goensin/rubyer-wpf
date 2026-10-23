@@ -199,6 +199,38 @@ namespace RubyerDemo.ViewModels
         }
 
         /// <summary>
+        /// 分数数组
+        /// </summary>
+        [Category("数组")]
+        [DisplayName("分数")]
+        public int[] Scores { get; set; } = new[] { 86, 92, 78 };
+
+        /// <summary>
+        /// 标签数组
+        /// </summary>
+        [Category("数组")]
+        [DisplayName("标签")]
+        public string[] Tags { get; set; } = new[] { "WPF", "Rubyer" };
+
+        /// <summary>
+        /// 权限数组
+        /// </summary>
+        [Category("数组")]
+        [DisplayName("性别选项")]
+        public Gender[] GenderOptions { get; set; } = new[] { Gender.Unknown, Gender.Female };
+
+        /// <summary>
+        /// 地址数组
+        /// </summary>
+        [Category("数组")]
+        [DisplayName("地址列表")]
+        public PropertyGridAddress[] Addresses { get; set; } = new[]
+        {
+            new PropertyGridAddress { City = "杭州", Street = "西湖区" },
+            new PropertyGridAddress { City = "上海", Street = "浦东新区" },
+        };
+
+        /// <summary>
         /// 地址
         /// </summary>
         [Category("地址")]

@@ -56,6 +56,21 @@ namespace Rubyer
         }
 
         /// <summary>
+        /// 拥有此嵌套编辑器的属性项
+        /// </summary>
+        public static readonly DependencyProperty ParentPropertyProperty =
+            DependencyProperty.Register("ParentProperty", typeof(PropertyGridProperty), typeof(PropertyGridNestedEditor), new PropertyMetadata(null));
+
+        /// <summary>
+        /// 拥有此嵌套编辑器的属性项
+        /// </summary>
+        public PropertyGridProperty ParentProperty
+        {
+            get { return (PropertyGridProperty)GetValue(ParentPropertyProperty); }
+            set { SetValue(ParentPropertyProperty, value); }
+        }
+
+        /// <summary>
         /// 显示分类
         /// </summary>
         public static readonly DependencyProperty ShowCategoriesProperty =
@@ -119,7 +134,16 @@ namespace Rubyer
             _grid.SetBinding(PropertyGrid.IsReadOnlyProperty, new Binding(nameof(IsReadOnly)) { Source = this });
             _grid.SetBinding(PropertyGrid.ShowCategoriesProperty, new Binding(nameof(ShowCategories)) { Source = this });
             _grid.SetBinding(PropertyGrid.LabelWidthProperty, new Binding(nameof(LabelWidth)) { Source = this });
+            _grid.PropertyValueChanged += OnNestedPropertyValueChanged;
             Content = _grid;
+        }
+
+        private void OnNestedPropertyValueChanged(object sender, PropertyValueChangedEventArgs e)
+        {
+            if (SelectedObject != null && SelectedObject.GetType().IsValueType)
+            {
+                ParentProperty?.CommitNestedValue(SelectedObject);
+            }
         }
     }
 }

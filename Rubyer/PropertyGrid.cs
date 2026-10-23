@@ -183,6 +183,36 @@ namespace Rubyer
         }
 
         /// <summary>
+        /// 属性名称水平对齐
+        /// </summary>
+        public static readonly DependencyProperty HorizontalLabelAlignmentProperty =
+            DependencyProperty.Register(nameof(HorizontalLabelAlignment), typeof(HorizontalAlignment), typeof(PropertyGrid), new PropertyMetadata(HorizontalAlignment.Stretch));
+
+        /// <summary>
+        /// 属性名称水平对齐
+        /// </summary>
+        public HorizontalAlignment HorizontalLabelAlignment
+        {
+            get { return (HorizontalAlignment)GetValue(HorizontalLabelAlignmentProperty); }
+            set { SetValue(HorizontalLabelAlignmentProperty, value); }
+        }
+
+        /// <summary>
+        /// 属性名称垂直对齐
+        /// </summary>
+        public static readonly DependencyProperty VerticalLabelAlignmentProperty =
+            DependencyProperty.Register(nameof(VerticalLabelAlignment), typeof(VerticalAlignment), typeof(PropertyGrid), new PropertyMetadata(VerticalAlignment.Stretch));
+
+        /// <summary>
+        /// 属性名称垂直对齐
+        /// </summary>
+        public VerticalAlignment VerticalLabelAlignment
+        {
+            get { return (VerticalAlignment)GetValue(VerticalLabelAlignmentProperty); }
+            set { SetValue(VerticalLabelAlignmentProperty, value); }
+        }
+
+        /// <summary>
         /// 属性过滤文本
         /// </summary>
         public static readonly DependencyProperty PropertyFilterProperty =

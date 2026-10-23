@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
@@ -19,6 +20,7 @@ namespace Rubyer
         private bool _updating;
         private object _value;
         private DependencyPropertyDescriptor _dependencyDescriptor;
+        private readonly ObservableCollection<PropertyGridProperty> _arrayItems = new ObservableCollection<PropertyGridProperty>();
 
         internal PropertyGridProperty(object component, PropertyDescriptor descriptor, string category, string displayName, string description, int order, bool gridReadOnly)
         {
@@ -32,12 +34,16 @@ namespace Rubyer
             PropertyType = descriptor.PropertyType;
             _descriptorReadOnly = descriptor.IsReadOnly;
             _value = SafeGet();
+            EditType = PropertyType == typeof(object) && _value != null
+                ? _value.GetType()
+                : Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
             EditorKind = ResolveEditorKind();
             _forceReadOnly = EditorKind == PropertyGridEditorKind.Text && IsCollection(PropertyType);
             _isReadOnly = gridReadOnly || _descriptorReadOnly || _forceReadOnly;
             EnumValues = CreateEnumValues();
-            NumericType = IsIntegral(Nullable.GetUnderlyingType(PropertyType) ?? PropertyType) ? NumericType.Int : NumericType.Double;
-            IsThreeState = Nullable.GetUnderlyingType(PropertyType) == typeof(bool);
+            NumericType = IsIntegral(EditType) ? NumericType.Int : NumericType.Double;
+            IsThreeState = EditType == typeof(bool) && Nullable.GetUnderlyingType(PropertyType) == typeof(bool);
+            RefreshArrayItems();
         }
 
         /// <summary>
@@ -76,9 +82,19 @@ namespace Rubyer
         public Type PropertyType { get; }
 
         /// <summary>
+        /// 实际值类型，用于声明为 object 的属性
+        /// </summary>
+        public Type EditType { get; }
+
+        /// <summary>
         /// 编辑器类型
         /// </summary>
         public PropertyGridEditorKind EditorKind { get; }
+
+        /// <summary>
+        /// 数组元素
+        /// </summary>
+        public ObservableCollection<PropertyGridProperty> ArrayItems => _arrayItems;
 
         /// <summary>
         /// 枚举可选值
@@ -102,7 +118,7 @@ namespace Rubyer
         {
             get
             {
-                var type = Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
+                var type = EditType;
                 return type.Name;
             }
         }
@@ -148,6 +164,7 @@ namespace Rubyer
                 _descriptor.SetValue(Component, converted);
                 _updating = true;
                 _value = SafeGet();
+                RefreshArrayItems();
                 _updating = false;
                 NotifyEditors();
                 ValueChanged?.Invoke(this, oldValue, _value);
@@ -221,7 +238,7 @@ namespace Rubyer
                     return;
                 }
 
-                var targetType = Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
+                var targetType = EditType;
                 Value = Convert.ChangeType(value.Value, targetType, CultureInfo.CurrentCulture);
             }
         }
@@ -288,6 +305,26 @@ namespace Rubyer
         internal void UpdateReadOnly(bool gridReadOnly)
         {
             IsReadOnly = gridReadOnly || _descriptorReadOnly || _forceReadOnly;
+            foreach (var item in _arrayItems)
+            {
+                item.UpdateReadOnly(IsReadOnly);
+            }
+        }
+
+        internal void CommitNestedValue(object value)
+        {
+            if (IsReadOnly)
+            {
+                return;
+            }
+
+            var oldValue = _value;
+            var converted = ConvertToPropertyType(value);
+            _descriptor.SetValue(Component, converted);
+            _value = SafeGet();
+            RefreshArrayItems();
+            NotifyEditors();
+            ValueChanged?.Invoke(this, oldValue, _value);
         }
 
         internal void RefreshFromTarget()
@@ -295,10 +332,12 @@ namespace Rubyer
             var value = SafeGet();
             if (Equals(_value, value))
             {
+                RefreshArrayItems();
                 return;
             }
 
             _value = value;
+            RefreshArrayItems();
             if (!_updating)
             {
                 NotifyEditors();
@@ -364,13 +403,13 @@ namespace Rubyer
                 return null;
             }
 
-            var converter = TypeDescriptor.GetConverter(PropertyType);
+            var targetType = EditType;
+            var converter = TypeDescriptor.GetConverter(targetType);
             if (converter != null && converter.CanConvertFrom(typeof(string)))
             {
                 return converter.ConvertFrom(null, CultureInfo.CurrentCulture, text);
             }
 
-            var targetType = Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
             return Convert.ChangeType(text, targetType, CultureInfo.CurrentCulture);
         }
 
@@ -386,7 +425,9 @@ namespace Rubyer
                 return _value;
             }
 
-            var targetType = Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
+            var targetType = PropertyType == typeof(object) && _value != null
+                ? EditType
+                : Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
             if (targetType.IsInstanceOfType(value))
             {
                 return value;
@@ -412,6 +453,11 @@ namespace Rubyer
             if (type == typeof(object) && _value != null)
             {
                 type = _value.GetType();
+            }
+
+            if (type.IsArray && type.GetArrayRank() == 1)
+            {
+                return PropertyGridEditorKind.Array;
             }
 
             type = Nullable.GetUnderlyingType(type) ?? type;
@@ -453,6 +499,40 @@ namespace Rubyer
             return PropertyGridEditorKind.Text;
         }
 
+        private void RefreshArrayItems()
+        {
+            if (EditorKind != PropertyGridEditorKind.Array)
+            {
+                return;
+            }
+
+            if (!(_value is Array array) || array.Rank != 1)
+            {
+                _arrayItems.Clear();
+                return;
+            }
+
+            if (_arrayItems.Count != array.Length)
+            {
+                _arrayItems.Clear();
+                int lowerBound = array.GetLowerBound(0);
+                Type elementType = array.GetType().GetElementType();
+                for (int i = 0; i < array.Length; i++)
+                {
+                    var descriptor = new PropertyGridArrayIndexPropertyDescriptor(this, lowerBound + i, elementType);
+                    _arrayItems.Add(new PropertyGridProperty(this, descriptor, Category, $"[{i}]", string.Empty, i, IsReadOnly));
+                }
+
+                OnPropertyChanged(nameof(ArrayItems));
+                return;
+            }
+
+            foreach (var item in _arrayItems)
+            {
+                item.RefreshFromTarget();
+            }
+        }
+
         private static bool IsExpandable(Type type)
         {
             if (type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal))
@@ -476,7 +556,7 @@ namespace Rubyer
 
         private IEnumerable CreateEnumValues()
         {
-            var type = Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
+            var type = EditType;
             if (!type.IsEnum || type.IsDefined(typeof(FlagsAttribute), false))
             {
                 return null;

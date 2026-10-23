@@ -6,7 +6,9 @@
         <ResourceDictionary Source="pack://application:,,,/Rubyer;component/Themes/Expander.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <Style BasedOn="{StaticResource RubyerExpander}" TargetType="rubyer:PropertyGridNestedEditor" />
+    <Style BasedOn="{StaticResource RubyerExpander}" TargetType="rubyer:PropertyGridNestedEditor">
+        <Setter Property="rubyer:ExpanderHelper.ExpandIconDock" Value="Left" />
+    </Style>
 
     <DataTemplate x:Key="PropertyGridCategoryTemplate" DataType="{x:Type rubyer:PropertyGridCategory}">
         <Border Margin="{Binding Path=(rubyer:HeaderHelper.Margin), RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
@@ -95,11 +97,37 @@
                                          Header="{Binding TypeDisplayName}"
                                          IsReadOnly="{Binding IsReadOnly}"
                                          LabelWidth="{Binding LabelWidth, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
+                                         ParentProperty="{Binding}"
                                          SelectedObject="{Binding Value}"
                                          ShowCategories="{Binding ShowCategories, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}" />
     </DataTemplate>
 
+    <DataTemplate x:Key="PropertyGridArrayTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
+        <ItemsControl ItemsSource="{Binding ArrayItems}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0 0 0 1">
+                        <Grid MinHeight="32">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SecondaryForeground}"
+                                       Text="{Binding DisplayName}" />
+                            <ContentPresenter Grid.Column="1"
+                                              Margin="6 2"
+                                              Content="{Binding}"
+                                              ContentTemplateSelector="{DynamicResource PropertyGridEditorTemplateSelector}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DataTemplate>
+
     <rubyer:PropertyGridEditorTemplateSelector x:Key="PropertyGridEditorTemplateSelector"
+                                               ArrayTemplate="{StaticResource PropertyGridArrayTemplate}"
                                                BooleanTemplate="{StaticResource PropertyGridBooleanTemplate}"
                                                BrushTemplate="{StaticResource PropertyGridBrushTemplate}"
                                                ColorTemplate="{StaticResource PropertyGridColorTemplate}"
@@ -111,7 +139,9 @@
 
     <DataTemplate x:Key="PropertyGridPropertyTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
         <Border BorderBrush="{DynamicResource Border}" BorderThickness="0 0 0 1">
-            <Grid MinHeight="32">
+            <Grid MinHeight="32"
+                  HorizontalAlignment="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
+                  VerticalAlignment="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="{Binding LabelWidth, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}" />
                     <ColumnDefinition Width="*" />
@@ -119,7 +149,8 @@
                 <Border Padding="8 4"
                         BorderBrush="{DynamicResource Border}"
                         BorderThickness="0 0 1 0">
-                    <TextBlock VerticalAlignment="Center"
+                    <TextBlock HorizontalAlignment="{Binding HorizontalLabelAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
+                               VerticalAlignment="{Binding VerticalLabelAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
                                Foreground="{DynamicResource DefaultForeground}"
                                Text="{Binding DisplayName}"
                                TextTrimming="CharacterEllipsis"
@@ -139,8 +170,6 @@
 
     <Style x:Key="RubyerPropertyGridItem" TargetType="{x:Type rubyer:PropertyGridItem}">
         <Setter Property="Focusable" Value="True" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template">
@@ -151,7 +180,7 @@
                                             IsActive="{TemplateBinding IsSelected}"
                                             MaskOpacity="{Binding Path=(rubyer:ControlHelper.MaskOpacity), RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
 
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <ContentPresenter />
                     </rubyer:OverlayPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
@@ -175,6 +204,8 @@
         <Setter Property="IsReadOnly" Value="False" />
         <Setter Property="LabelWidth" Value="160" />
         <Setter Property="Padding" Value="4" />
+        <Setter Property="HorizontalLabelAlignment" Value="Stretch" />
+        <Setter Property="VerticalLabelAlignment" Value="Center" />
         <Setter Property="rubyer:ControlHelper.CornerRadius" Value="{DynamicResource AllContainerCornerRadius}" />
         <Setter Property="rubyer:ControlHelper.SelectedBrush" Value="{DynamicResource Primary}" />
         <Setter Property="rubyer:ControlHelper.FocusedBrush" Value="{DynamicResource Mask}" />
