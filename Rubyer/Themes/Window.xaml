@@ -128,7 +128,9 @@
                                     <rubyer:MessageContainer>
                                         <rubyer:MessageBoxContainer>
                                             <rubyer:DialogContainer>
-                                                <ContentPresenter x:Name="MainContentPresenter" KeyboardNavigation.TabNavigation="Cycle" />
+                                                <rubyer:DrawerContainer>
+                                                    <ContentPresenter x:Name="MainContentPresenter" KeyboardNavigation.TabNavigation="Cycle" />
+                                                </rubyer:DrawerContainer>
                                             </rubyer:DialogContainer>
                                         </rubyer:MessageBoxContainer>
                                     </rubyer:MessageContainer>

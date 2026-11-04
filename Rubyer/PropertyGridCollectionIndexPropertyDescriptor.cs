@@ -16,7 +16,7 @@ namespace Rubyer
             _index = index;
             PropertyType = propertyType ?? typeof(object);
         }
-
+        
         public override Type ComponentType => typeof(PropertyGridProperty);
 
         public override bool IsReadOnly => _collectionProperty.IsReadOnly || !(_collectionProperty.Value is IList list) || list.IsReadOnly || list.IsFixedSize;

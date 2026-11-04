@@ -72,6 +72,7 @@ namespace RubyerDemo.ViewModels
                 new("MessageBox", "消息框", new MessageBoxDemo(), IconType.ChatCheckLine),
                 new("Notification", "通知", new NotificationDemo(), IconType.QuestionAnswerLine),
                 new("Dialog", "对话框", new DialogDemo(), IconType.PictureInPictureLine),
+                new("Drawer", "抽屉", new DrawerDemo(), IconType.SidebarUnfoldLine, DateTime.Now),
                 new("Popover", "弹出框", new PopoverDemo(), IconType.Chat2Line),
                 new("Transition", "转换动画", new TransitionDemo(), IconType.ClockwiseLine),
                 new("BadgeTag", "标记标签", new BadgeTagDemo(), IconType.NotificationBadgeLine),
