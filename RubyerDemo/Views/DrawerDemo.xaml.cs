@@ -76,7 +76,8 @@ namespace RubyerDemo.Views
                 title: "全局抽屉",
                 drawerSize: 360,
                 showCloseButton: true,
-                closeOnClickMask: true,
+                closeOnClickMask: true, 
+                showMask: true,
                 placement: Rubyer.Enums.DrawerPlacement.Right);
             Message.Show($"关闭参数：{result}");
         }

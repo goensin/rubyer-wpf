@@ -201,7 +201,7 @@ namespace Rubyer
 
         private void DrawerContainer_Unloaded(object sender, RoutedEventArgs e)
         {
-            Drawer.RemoveContainer(this);
+            //Drawer.RemoveContainer(this);
         }
 
         private static void OnIdentifierChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
