@@ -7,7 +7,7 @@
 		<ApplicationIcon>rubyer.ico</ApplicationIcon>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<Authors>Ensin</Authors>
-		<Version>2.10.0</Version>
+		<Version>2.20.1</Version>
 		<LangVersion>preview</LangVersion>
 	</PropertyGroup>
 
