@@ -51,6 +51,7 @@ namespace Rubyer
         Transition transition;
         Thumb dragThumb;
         Border cardBorder;
+        private bool isClosing;
 
         /// <summary>
         /// 消息框结果事件处理
@@ -298,7 +299,16 @@ namespace Rubyer
 
         private void Transition_Closed(object sender, RoutedEventArgs e)
         {
-            transition.Closed -= Transition_Closed;
+            CompleteClose();
+        }
+
+        private void CompleteClose()
+        {
+            if (transition != null)
+            {
+                transition.Closed -= Transition_Closed;
+            }
+
             var eventArgs = new DialogResultRoutedEventArgs(ClosedEvent, CloseParameter, this);
             RaiseEvent(eventArgs);
             CloseTaskCompletionSource.TrySetResult(CloseParameter);
@@ -320,11 +330,23 @@ namespace Rubyer
         /// <param name="parameter">参数</param>
         public void Close(object parameter = null)
         {
+            if (isClosing)
+            {
+                return;
+            }
+
+            isClosing = true;
             var args = new DialogClosingRoutedEventArgs(ClosingEvent, parameter, this);
             RaiseEvent(args);
 
+            var hasCloseAnimation = transition is { IsLoaded: true, IsShow: true } && transition.Type != TransitionType.None;
             CloseParameter = args.Parameter;
             IsShow = false;
+
+            if (!hasCloseAnimation)
+            {
+                Dispatcher.BeginInvoke(new Action(CompleteClose));
+            }
         }
 
         internal void PressedEscToClose()

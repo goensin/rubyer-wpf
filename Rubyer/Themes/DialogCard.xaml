@@ -33,6 +33,8 @@
         <Setter Property="IsShowCloseButton" Value="True" />
         <Setter Property="IsEscKeyToClose" Value="False" />
         <Setter Property="IsDraggable" Value="True" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+        <Setter Property="KeyboardNavigation.ControlTabNavigation" Value="Cycle" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="TransitionType" Value="Zoom" />

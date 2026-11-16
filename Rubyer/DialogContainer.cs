@@ -1,5 +1,4 @@
 ﻿using Rubyer.Commons.KnownBoxes;
-using System.Collections.Generic;
 using System.Windows.Controls;
 using System.Windows;
 using System.Windows.Input;
@@ -12,13 +11,15 @@ namespace Rubyer
     /// </summary>
     [TemplatePart(Name = TransitionPartName, Type = typeof(Transition))]
     [TemplatePart(Name = RootGridName, Type = typeof(Grid))]
+    [TemplatePart(Name = ContentPresenterName, Type = typeof(ContentPresenter))]
     public class DialogContainer : ContentControl
     {
         const string TransitionPartName = "Path_BackgroundTransition";
         const string RootGridName = "PART_RootGrid";
+        const string ContentPresenterName = "PART_ContentPresenter";
 
-        private List<FrameworkElement> focusableElements; // Content 内 focusable 元素，用于打开弹窗使其失效
         private Grid rootGrid;
+        private ContentPresenter contentPresenter;
 
         /// <summary>
         /// 消息框结果事件处理
@@ -127,7 +128,7 @@ namespace Rubyer
         /// <summary>
         /// 是否显示
         /// </summary>
-        public static readonly DependencyProperty IsShowProperty = DependencyProperty.Register("IsShow", typeof(bool), typeof(DialogContainer), new PropertyMetadata(BooleanBoxes.FalseBox, OnIsShowChanged));
+        public static readonly DependencyProperty IsShowProperty = DependencyProperty.Register("IsShow", typeof(bool), typeof(DialogContainer), new PropertyMetadata(BooleanBoxes.FalseBox));
 
         /// <summary>
         /// 是否显示
@@ -143,16 +144,32 @@ namespace Rubyer
         /// <inheritdoc/>
         public override void OnApplyTemplate()
         {
+            if (contentPresenter != null)
+            {
+                contentPresenter.PreviewGotKeyboardFocus -= ContentPresenter_PreviewGotKeyboardFocus;
+            }
+
             base.OnApplyTemplate();
 
             CommandBindings.Add(new CommandBinding(CloseDialogCommand, CloseDialogHandler));
             CommandBindings.Add(new CommandBinding(OpenDialogCommand, OpenDialogHandler));
 
             rootGrid = (Grid)GetTemplateChild(RootGridName);
-
-            focusableElements = [];
+            contentPresenter = GetTemplateChild(ContentPresenterName) as ContentPresenter;
+            if (contentPresenter != null)
+            {
+                contentPresenter.PreviewGotKeyboardFocus += ContentPresenter_PreviewGotKeyboardFocus;
+            }
 
             KeyDown += DialogContainer_KeyDown;
+        }
+
+        private void ContentPresenter_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (IsShow)
+            {
+                e.Handled = true;
+            }
         }
 
         private void DialogContainer_KeyDown(object sender, KeyEventArgs e)
@@ -193,31 +210,6 @@ namespace Rubyer
             Dialog.UpdateContainer(dialog, dialog.Identifier);
         }
 
-        private static void OnIsShowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var container = d as DialogContainer;
-
-            if (container.IsShow)
-            {
-                if (container.Content is FrameworkElement dialogContent)
-                {
-                    dialogContent.ForEachVisualChild(x =>
-                    {
-                        if (x is FrameworkElement element && element.Focusable)
-                        {
-                            element.Focusable = false;
-                            container.focusableElements.Add(element);
-                        }
-                    });
-                }
-            }
-            else
-            {
-                container.focusableElements.ForEach(x => x.Focusable = true);
-                container.focusableElements.Clear();
-            }
-        }
-
         /// <summary>
         /// 添加消息框卡片
         /// </summary>
@@ -225,7 +217,6 @@ namespace Rubyer
         public void AddCard(DialogCard dialogCard)
         {
             dialogCard.BeforeOpenHandler += Card_Opened;
-            dialogCard.Closing += Card_Closing;
             dialogCard.Closed += Card_Closed;
             rootGrid.Children.Add(dialogCard);
             IsShow = true;
@@ -236,16 +227,6 @@ namespace Rubyer
             card.BeforeOpenHandler -= Card_Opened;
             RaiseEvent(new RoutedEventArgs(BeforeOpenEvent));
             BeforeOpenCommand?.Execute(null);
-        }
-
-        private void Card_Closing(object sender, DialogClosingRoutedEventArgs e)
-        {
-            var dialogCard = (DialogCard)sender;
-            dialogCard.Closing -= Card_Closing;
-            if (rootGrid.Children.Count <= 1)
-            {
-                IsShow = false;
-            }
         }
 
         private void Card_Closed(object sender, DialogResultRoutedEventArgs e)
@@ -260,7 +241,11 @@ namespace Rubyer
             }
 
             var count = rootGrid.Children.Count;
-            if (count > 0)
+            if (count == 0)
+            {
+                IsShow = false;
+            }
+            else
             {
                 rootGrid.Children[count - 1].Focus();
             }
