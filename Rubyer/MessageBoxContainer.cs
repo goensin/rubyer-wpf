@@ -1,7 +1,7 @@
 ﻿using Rubyer.Commons.KnownBoxes;
-using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Rubyer
@@ -11,13 +11,15 @@ namespace Rubyer
     /// </summary>
     [TemplatePart(Name = TransitionPartName, Type = typeof(Transition))]
     [TemplatePart(Name = RootGridName, Type = typeof(Grid))]
+    [TemplatePart(Name = ContentPresenterName, Type = typeof(ContentPresenter))]
     public class MessageBoxContainer : ContentControl
     {
         const string TransitionPartName = "Path_Transition";
         const string RootGridName = "PART_RootGrid";
+        private const string ContentPresenterName = "PART_ContentPresenter";
 
-        private List<FrameworkElement> focusableElements; // Content 内 focusable 元素，用于打开弹窗使其失效
         private Grid rootGrid;
+        private ContentPresenter contentPresenter;
 
         static MessageBoxContainer()
         {
@@ -27,6 +29,11 @@ namespace Rubyer
         /// <inheritdoc/>
         public override void OnApplyTemplate()
         {
+            if (contentPresenter != null)
+            {
+                contentPresenter.PreviewGotKeyboardFocus -= ContentPresenter_PreviewGotKeyboardFocus;
+            }
+
             base.OnApplyTemplate();
 
             if (GetTemplateChild(TransitionPartName) is Transition transition)
@@ -36,8 +43,11 @@ namespace Rubyer
             }
 
             rootGrid = (Grid)GetTemplateChild(RootGridName);
-
-            focusableElements = [];
+            contentPresenter = GetTemplateChild(ContentPresenterName) as ContentPresenter;
+            if (contentPresenter != null)
+            {
+                contentPresenter.PreviewGotKeyboardFocus += ContentPresenter_PreviewGotKeyboardFocus;
+            }
         }
 
         /// <summary>
@@ -53,6 +63,14 @@ namespace Rubyer
         {
             get { return (string)GetValue(IdentifierProperty); }
             set { SetValue(IdentifierProperty, value); }
+        }
+
+        private void ContentPresenter_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (IsShow)
+            {
+                e.Handled = true;
+            }
         }
 
         private static void OnIdentifierChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -83,32 +101,7 @@ namespace Rubyer
         /// 是否显示
         /// </summary>
         public static readonly DependencyProperty IsShowProperty =
-           DependencyProperty.Register("IsShow", typeof(bool), typeof(MessageBoxContainer), new PropertyMetadata(BooleanBoxes.FalseBox, OnIsShowChanged));
-
-        private static void OnIsShowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var container = d as MessageBoxContainer;
-
-            if (container.IsShow)
-            {
-                if (container.Content is FrameworkElement dialogContent)
-                {
-                    dialogContent.ForEachVisualChild(x =>
-                    {
-                        if (x is FrameworkElement element && element.Focusable)
-                        {
-                            element.Focusable = false;
-                            container.focusableElements.Add(element);
-                        }
-                    });
-                }
-            }
-            else
-            {
-                container.focusableElements.ForEach(x => x.Focusable = true);
-                container.focusableElements.Clear();
-            }
-        }
+           DependencyProperty.Register("IsShow", typeof(bool), typeof(MessageBoxContainer), new PropertyMetadata(BooleanBoxes.FalseBox));
 
         /// <summary>
         /// 是否显示
@@ -140,27 +133,43 @@ namespace Rubyer
         /// <param name="card">消息框卡片</param>
         public void AddCard(MessageBoxCard card)
         {
-            card.Closing += Card_Closing;
-            card.Closed += Card_Closed; ;
+            card.Loaded += Card_Loaded;
+            card.Closed += Card_Closed;
             rootGrid.Children.Add(card);
             IsShow = true;
         }
 
-        private void Card_Closing(object sender, RoutedEventArgs e)
+        private void Card_Loaded(object sender, RoutedEventArgs e)
         {
             var card = (MessageBoxCard)sender;
-            card.Closing -= Card_Closing;
-            if (rootGrid.Children.Count <= 1)
+            card.Loaded -= Card_Loaded;
+            if (GetTopCard() == card)
             {
-                IsShow = false;
+                card.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
             }
         }
 
         private void Card_Closed(object sender, RoutedEventArgs e)
         {
             var card = (MessageBoxCard)sender;
+            var wasTopCard = GetTopCard() == card;
+            card.Loaded -= Card_Loaded;
             card.Closed -= Card_Closed;
             rootGrid.Children.Remove(card);
+            if (rootGrid.Children.Count == 0)
+            {
+                IsShow = false;
+            }
+            else if (wasTopCard)
+            {
+                GetTopCard()?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            }
+        }
+
+        private MessageBoxCard GetTopCard()
+        {
+            var count = rootGrid.Children.Count;
+            return count == 0 ? null : rootGrid.Children[count - 1] as MessageBoxCard;
         }
     }
 }

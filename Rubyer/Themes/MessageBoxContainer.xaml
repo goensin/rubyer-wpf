@@ -32,6 +32,12 @@
                         </rubyer:Transition>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsShow" Value="True">
+                            <Setter TargetName="PART_ContentPresenter" Property="IsHitTestVisible" Value="False" />
+                            <Setter TargetName="PART_ContentPresenter" Property="KeyboardNavigation.TabNavigation" Value="None" />
+                            <Setter TargetName="PART_ContentPresenter" Property="KeyboardNavigation.ControlTabNavigation" Value="None" />
+                            <Setter TargetName="PART_ContentPresenter" Property="KeyboardNavigation.DirectionalNavigation" Value="None" />
+                        </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsShow" Value="False" />

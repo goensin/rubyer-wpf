@@ -289,6 +289,11 @@ namespace Rubyer
         {
             var transition = (Transition)sender;
             transition.Closed -= Transition_Closed;
+            CompleteClose();
+        }
+
+        private void CompleteClose()
+        {
             var eventArgs = new MessageBoxResultRoutedEventArgs(ClosedEvent, messageBoxResult, this);
             RaiseEvent(eventArgs);
             CloseTaskCompletionSource.SetResult(messageBoxResult);
@@ -296,11 +301,24 @@ namespace Rubyer
 
         private void InternalReturnResult(MessageBoxResult result)
         {
+            if (!IsShow)
+            {
+                return;
+            }
+
+            var transition = GetTemplateChild(TransitionPartName) as Transition;
+            var hasCloseAnimation = transition is { IsLoaded: true, IsShow: true } && transition.Type != TransitionType.None;
             messageBoxResult = result;
             IsShow = false;
 
             var args = new RoutedEventArgs(ClosingEvent, this);
             RaiseEvent(args);
+
+            if (!hasCloseAnimation)
+            {
+                transition?.Closed -= Transition_Closed;
+                Dispatcher.BeginInvoke(new System.Action(CompleteClose));
+            }
         }
     }
 

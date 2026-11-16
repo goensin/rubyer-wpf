@@ -10,6 +10,7 @@ namespace Rubyer
     /// 抽屉容器
     /// </summary>
     [TemplatePart(Name = RootGridName, Type = typeof(Grid))]
+    [TemplatePart(Name = ContentPresenterName, Type = typeof(ContentPresenter))]
     public class DrawerContainer : ContentControl
     {
         /// <summary>
@@ -18,8 +19,10 @@ namespace Rubyer
         public const string RootGridName = "PART_RootGrid";
 
         private readonly List<Drawer> pendingDrawers = [];
-        private readonly List<FrameworkElement> focusableElements = [];
+        private const string ContentPresenterName = "PART_ContentPresenter";
+
         private Grid rootGrid;
+        private ContentPresenter contentPresenter;
 
         static DrawerContainer()
         {
@@ -50,7 +53,7 @@ namespace Rubyer
         /// 是否显示
         /// </summary>
         public static readonly DependencyProperty IsShowProperty =
-            DependencyProperty.Register(nameof(IsShow), typeof(bool), typeof(DrawerContainer), new PropertyMetadata(BooleanBoxes.FalseBox, OnIsShowChanged));
+            DependencyProperty.Register(nameof(IsShow), typeof(bool), typeof(DrawerContainer), new PropertyMetadata(BooleanBoxes.FalseBox));
 
         /// <summary>
         /// 是否显示
@@ -94,10 +97,20 @@ namespace Rubyer
         /// <inheritdoc/>
         public override void OnApplyTemplate()
         {
+            if (contentPresenter != null)
+            {
+                contentPresenter.PreviewGotKeyboardFocus -= ContentPresenter_PreviewGotKeyboardFocus;
+            }
+
             base.OnApplyTemplate();
 
             CommandBindings.Add(new CommandBinding(CloseDrawerCommand, CloseDrawerHandler));
             rootGrid = GetTemplateChild(RootGridName) as Grid;
+            contentPresenter = GetTemplateChild(ContentPresenterName) as ContentPresenter;
+            if (contentPresenter != null)
+            {
+                contentPresenter.PreviewGotKeyboardFocus += ContentPresenter_PreviewGotKeyboardFocus;
+            }
             foreach (var drawer in pendingDrawers)
             {
                 AttachDrawer(drawer);
@@ -149,11 +162,16 @@ namespace Rubyer
         private void Drawer_Closed(object sender, DrawerResultRoutedEventArgs e)
         {
             var drawer = (Drawer)sender;
+            var wasTopDrawer = GetLastDrawer() == drawer;
             drawer.Closed -= Drawer_Closed;
             rootGrid?.Children.Remove(drawer);
             if (rootGrid == null || rootGrid.Children.Count == 0)
             {
                 IsShow = false;
+            }
+            else if (wasTopDrawer)
+            {
+                GetLastDrawer()?.Focus();
             }
 
             RaiseEvent(new DrawerResultRoutedEventArgs(AfterCloseEvent, e.Result, drawer));
@@ -204,6 +222,14 @@ namespace Rubyer
             //Drawer.RemoveContainer(this);
         }
 
+        private void ContentPresenter_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (IsShow)
+            {
+                e.Handled = true;
+            }
+        }
+
         private static void OnIdentifierChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var container = (DrawerContainer)d;
@@ -216,30 +242,6 @@ namespace Rubyer
             {
                 Drawer.UpdateContainer(container, container.Identifier);
             }
-        }
-
-        private static void OnIsShowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        {
-            var container = (DrawerContainer)d;
-            if (container.IsShow)
-            {
-                if (container.Content is FrameworkElement content)
-                {
-                    content.ForEachVisualChild(x =>
-                    {
-                        if (x is FrameworkElement element && element.Focusable && element is not Drawer)
-                        {
-                            element.Focusable = false;
-                            container.focusableElements.Add(element);
-                        }
-                    });
-                }
-
-                return;
-            }
-
-            container.focusableElements.ForEach(x => x.Focusable = true);
-            container.focusableElements.Clear();
         }
     }
 }

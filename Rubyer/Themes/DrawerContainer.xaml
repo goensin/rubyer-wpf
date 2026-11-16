@@ -15,11 +15,20 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type rubyer:DrawerContainer}">
                     <Grid>
-                        <ContentPresenter Focusable="False"
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Focusable="False"
                                           RecognizesAccessKey="True"
                                           SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
                         <Grid x:Name="PART_RootGrid" Panel.ZIndex="100" />
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsShow" Value="True">
+                            <Setter TargetName="PART_ContentPresenter" Property="IsHitTestVisible" Value="False" />
+                            <Setter TargetName="PART_ContentPresenter" Property="KeyboardNavigation.TabNavigation" Value="None" />
+                            <Setter TargetName="PART_ContentPresenter" Property="KeyboardNavigation.ControlTabNavigation" Value="None" />
+                            <Setter TargetName="PART_ContentPresenter" Property="KeyboardNavigation.DirectionalNavigation" Value="None" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
