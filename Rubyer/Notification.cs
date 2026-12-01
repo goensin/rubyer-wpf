@@ -1,13 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Windows.Controls;
 using System.Windows;
-using System.Windows.Input;
+using System.Windows.Threading;
 using Rubyer.Commons;
 
 namespace Rubyer
@@ -42,13 +37,15 @@ namespace Rubyer
             Containers.Add(identify, container);
         }
 
-        private static NotificationCard GetNotificationCard(NotificationType type, object content, string title, int millisecondTimeOut, bool isClearable)
+        private static NotificationHandle ShowCard(NotificationType type, object content, string title, int millisecondTimeOut, bool isClearable,
+            Action onClose, Action<NotificationCard> addCard, Action<NotificationCard> removeCard)
         {
             var notificationCard = new NotificationCard
             {
                 Type = type,
                 Content = content,
                 IsClearable = isClearable,
+                IsShow = true,
             };
 
             if (!string.IsNullOrEmpty(title))
@@ -56,29 +53,50 @@ namespace Rubyer
                 notificationCard.Title = title;
             }
 
-            return notificationCard;
-        }
-
-        /// <summary>
-        /// 延期关闭通知卡片
-        /// </summary>
-        /// <param name="millisecondTimeOut">显示时间，为 0 时不自动关闭</param>
-        /// <param name="notificationCard">通知卡片</param>
-        /// <param name="token">取消令牌</param>
-        private static void DelayCloseNotificationCard(int millisecondTimeOut, NotificationCard notificationCard, CancellationToken token)
-        {
+            var handle = new NotificationHandle(notificationCard);
+            DispatcherTimer timer = null;
             if (millisecondTimeOut > 0)
             {
-                _ = Task.Run(async () =>
+                timer = new DispatcherTimer
                 {
-                    await Task.Delay(millisecondTimeOut + TransitionTime, token);
-
-                    if (notificationCard is { })
+                    Interval = TimeSpan.FromMilliseconds(Math.Min((long)millisecondTimeOut + TransitionTime, int.MaxValue)),
+                };
+                timer.Tick += (sender, e) =>
+                {
+                    timer.Stop();
+                    handle.Close();
+                };
+                notificationCard.MouseEnter += (sender, e) => timer.Stop();
+                notificationCard.MouseLeave += (sender, e) =>
+                {
+                    if (notificationCard.IsShow)
                     {
-                        notificationCard.Dispatcher.Invoke(() => notificationCard.IsShow = false);
+                        timer.Start();
                     }
+                };
+            }
 
-                }, token);
+            notificationCard.Close += OnCardClosed;
+            addCard(notificationCard);
+            if (timer != null && notificationCard.IsShow && !notificationCard.IsMouseOver)
+            {
+                timer.Start();
+            }
+
+            return handle;
+
+            void OnCardClosed(object sender, RoutedEventArgs e)
+            {
+                if (e.OriginalSource != notificationCard)
+                {
+                    return;
+                }
+
+                notificationCard.Close -= OnCardClosed;
+                timer?.Stop();
+                handle.MarkClosed();
+                removeCard(notificationCard);
+                onClose?.Invoke();
             }
         }
 
@@ -93,29 +111,13 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void ShowGlobal(NotificationType type, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle ShowGlobal(NotificationType type, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
             NotificationWindow notificationWindow = NotificationWindow.GetInstance();
             notificationWindow.Dispatcher.VerifyAccess();
-            NotificationCard notificationCard = GetNotificationCard(type, content, title, millisecondTimeOut, isClearable);
-            CancellationTokenSource cts = new CancellationTokenSource();
-
-            notificationCard.Close += (sender, e) => 
-            {
-                notificationWindow.Remove(notificationCard);
-                onClose?.Invoke();
-            };
-
-            notificationCard.MouseEnter += (sender, e) => cts.Cancel();
-            notificationCard.MouseLeave += (sender, e) =>
-            {
-                cts = new CancellationTokenSource();
-                DelayCloseNotificationCard(millisecondTimeOut, notificationCard, cts.Token);
-            };
-
             notificationWindow.Show();
-            notificationWindow.Add(notificationCard);
-            DelayCloseNotificationCard(millisecondTimeOut, notificationCard, cts.Token);
+            return ShowCard(type, content, title, millisecondTimeOut, isClearable, onClose, notificationWindow.Add, notificationWindow.Remove);
         }
 
         /// <summary>
@@ -126,9 +128,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void ShowGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle ShowGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            ShowGlobal(NotificationType.None, content, title, millisecondTimeOut, isClearable, onClose);
+            return ShowGlobal(NotificationType.None, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -139,9 +142,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void InfoGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle InfoGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            ShowGlobal(NotificationType.Info, content, title, millisecondTimeOut, isClearable, onClose);
+            return ShowGlobal(NotificationType.Info, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -152,9 +156,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void SuccessGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle SuccessGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            ShowGlobal(NotificationType.Success, content, title, millisecondTimeOut, isClearable, onClose);
+            return ShowGlobal(NotificationType.Success, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -165,9 +170,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void WarningGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle WarningGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            ShowGlobal(NotificationType.Warning, content, title, millisecondTimeOut, isClearable, onClose);
+            return ShowGlobal(NotificationType.Warning, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -178,9 +184,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void ErrorGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle ErrorGlobal(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            ShowGlobal(NotificationType.Error, content, title, millisecondTimeOut, isClearable, onClose);
+            return ShowGlobal(NotificationType.Error, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -204,26 +211,10 @@ namespace Rubyer
             return container;
         }
 
-        private static void ShowInternal(NotificationContainer container, NotificationType type, object content, string title, int millisecondTimeOut, bool isClearable, Action onClose)
+        private static NotificationHandle ShowInternal(NotificationContainer container, NotificationType type, object content, string title, int millisecondTimeOut, bool isClearable, Action onClose)
         {
             container.Dispatcher.VerifyAccess();
-            NotificationCard notificationCard = GetNotificationCard(type, content, title, millisecondTimeOut, isClearable);
-            CancellationTokenSource cts = new CancellationTokenSource();
-
-            notificationCard.Close += (sender, e) =>
-            {
-                container.RemoveCard(notificationCard);
-                onClose?.Invoke();
-            };
-            notificationCard.MouseEnter += (sender, e) => cts.Cancel();
-            notificationCard.MouseLeave += (sender, e) =>
-            {
-                cts = new CancellationTokenSource();
-                DelayCloseNotificationCard(millisecondTimeOut, notificationCard, cts.Token);
-            };
-
-            container.AddCard(notificationCard);
-            DelayCloseNotificationCard(millisecondTimeOut, notificationCard, cts.Token);
+            return ShowCard(type, content, title, millisecondTimeOut, isClearable, onClose, container.AddCard, container.RemoveCard);
         }
 
         /// <summary>
@@ -236,7 +227,8 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Show(string containerIdentifier, NotificationType type, object content, string title = "", int millisecondTimeOut = 5000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Show(string containerIdentifier, NotificationType type, object content, string title = "", int millisecondTimeOut = 5000, bool isClearable = true, Action onClose = null)
         {
             if (!Containers.ContainsKey(containerIdentifier))
             {
@@ -244,7 +236,7 @@ namespace Rubyer
             }
 
             NotificationContainer container = Containers[containerIdentifier];
-            ShowInternal(container, type, content, title, millisecondTimeOut, isClearable, onClose);
+            return ShowInternal(container, type, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -257,11 +249,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Show(NotificationType type, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Show(NotificationType type, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            var activedWindow = WindowHelper.GetCurrentWindow() ?? throw new NullReferenceException("Can't find the actived window");
-            NotificationContainer container = activedWindow.TryGetChildFromVisualTree<NotificationContainer>(null) ?? throw new NullReferenceException("Can't Find the NotificationContainer");
-            ShowInternal(container, type, content, title, millisecondTimeOut, isClearable, onClose);
+            return ShowInternal(GetRootContainer(), type, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -273,9 +264,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Show(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Show(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(containerIdentifier, NotificationType.None, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(containerIdentifier, NotificationType.None, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -286,9 +278,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Show(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Show(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(NotificationType.None, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(NotificationType.None, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -300,9 +293,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Info(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Info(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(containerIdentifier, NotificationType.Info, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(containerIdentifier, NotificationType.Info, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -314,9 +308,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Info(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Info(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(NotificationType.Info, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(NotificationType.Info, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -328,9 +323,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Success(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Success(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(containerIdentifier, NotificationType.Success, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(containerIdentifier, NotificationType.Success, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -342,9 +338,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Success(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Success(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(NotificationType.Success, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(NotificationType.Success, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -356,9 +353,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Warning(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Warning(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(containerIdentifier, NotificationType.Warning, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(containerIdentifier, NotificationType.Warning, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -370,9 +368,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Warning(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Warning(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(NotificationType.Warning, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(NotificationType.Warning, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -384,9 +383,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Error(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Error(string containerIdentifier, object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(containerIdentifier, NotificationType.Error, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(containerIdentifier, NotificationType.Error, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>
@@ -398,9 +398,10 @@ namespace Rubyer
         /// <param name="millisecondTimeOut">关闭延时，为 0 时不自动关闭</param>
         /// <param name="isClearable">是否显示关闭按钮</param>
         /// <param name="onClose">关闭时的回调函数</param>
-        public static void Error(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
+        /// <returns>通知句柄，可用于关闭此通知。</returns>
+        public static NotificationHandle Error(object content, string title = "", int millisecondTimeOut = 3000, bool isClearable = true, Action onClose = null)
         {
-            Show(NotificationType.Error, content, title, millisecondTimeOut, isClearable, onClose);
+            return Show(NotificationType.Error, content, title, millisecondTimeOut, isClearable, onClose);
         }
 
         /// <summary>

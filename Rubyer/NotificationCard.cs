@@ -35,15 +35,7 @@ namespace Rubyer
 
             if (GetTemplateChild(CloseButtonName) is ButtonBase closeButton)
             {
-                closeButton.Click += (sender, e) =>
-                {
-                    if (!IsShow)
-                    {
-                        IsShow = true;
-                    }
-
-                    IsShow = false;
-                };
+                closeButton.Click += (sender, e) => IsShow = false;
             }
 
             if (GetTemplateChild(TransitionPartName) is Transition transition)
@@ -201,7 +193,11 @@ namespace Rubyer
         private static void OnIsShowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var notificationCard = d as NotificationCard;
-            if (!notificationCard.IsLoaded && !notificationCard.IsShow)
+            if (!notificationCard.IsShow
+                && (!notificationCard.IsLoaded
+                    || !(notificationCard.GetTemplateChild(TransitionPartName) is Transition transition)
+                    || !transition.IsLoaded
+                    || transition.Type == TransitionType.None))
             {
                 RoutedEventArgs eventArgs = new RoutedEventArgs(CloseEvent, notificationCard);
                 notificationCard.RaiseEvent(eventArgs);

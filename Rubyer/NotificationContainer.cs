@@ -1,5 +1,6 @@
 ﻿using System.Windows.Controls;
 using System.Windows;
+using System.Linq;
 
 namespace Rubyer
 {
@@ -76,7 +77,7 @@ namespace Rubyer
         /// </summary>
         internal void ClearCards()
         {
-            foreach (NotificationCard card in stackPanel.Children)
+            foreach (NotificationCard card in stackPanel.Children.Cast<NotificationCard>().ToArray())
             {
                 card.IsShow = false;
             }

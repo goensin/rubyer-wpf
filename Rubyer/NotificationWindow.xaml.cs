@@ -75,7 +75,7 @@ namespace Rubyer
         /// </summary>
         internal void ClearAll()
         {
-            foreach (NotificationCard card in notificationStackPanel.Children)
+            foreach (NotificationCard card in notificationStackPanel.Children.Cast<NotificationCard>().ToArray())
             {
                 card.IsShow = false;
             }
