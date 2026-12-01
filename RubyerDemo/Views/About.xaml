@@ -18,8 +18,8 @@
                 </StackPanel>
 
                 <TextBlock>
-                    项目地址:<Hyperlink Click="Hyperlink_Click" NavigateUri="https://gitee.com/wuyanxin1028/rubyer-wpf">
-                        gitee.com/wuyanxin1028/rubyer-wpf
+                    项目地址:<Hyperlink Click="Hyperlink_Click" NavigateUri="https://github.com/goensin/rubyer-wpf">
+                        github.com/goensin/rubyer-wpf
                     </Hyperlink>
                 </TextBlock>
             </StackPanel>
@@ -45,8 +45,8 @@
                          Text="674115406" />
             </StackPanel>
             <TextBlock Grid.Row="2" Margin="20 10 0 0">
-                Gitee :<Hyperlink Click="Hyperlink_Click" NavigateUri="https://gitee.com/wuyanxin1028/rubyer-wpf/issues">
-                    https://gitee.com/wuyanxin1028/rubyer-wpf/issues
+                GitHub Issues <Hyperlink Click="Hyperlink_Click" NavigateUri="https://github.com/goensin/rubyer-wpf/issues">
+                    https://github.com/goensin/rubyer-wpf/issues
                 </Hyperlink>
             </TextBlock>
             <StackPanel Grid.Row="3"

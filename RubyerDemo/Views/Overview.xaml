@@ -56,7 +56,7 @@
                                     Foreground="{DynamicResource DefaultBackground}"
                                     HeadBackground="#C71D23"
                                     HeadForeground="#FFFFFF"
-                                    Url="https://gitee.com/wuyanxin1028/rubyer-wpf">
+                                    Url="https://github.com/goensin/rubyer-wpf">
                             <rubyer:Tag.Header>
                                 <rubyer:Icon Type="CodeBoxFill" />
                             </rubyer:Tag.Header>

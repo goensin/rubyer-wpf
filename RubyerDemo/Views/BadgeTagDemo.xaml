@@ -80,9 +80,9 @@
                                         Foreground="{DynamicResource DefaultBackground}"
                                         HeadBackground="#C71D23"
                                         HeadForeground="#FFFFFF"
-                                        Url="https://gitee.com/wuyanxin1028">
+                                        Url="https://github.com/goensin/rubyer-wpf">
                                 <rubyer:Tag.Header>
-                                    Gitee
+                                    <rubyer:Icon Type="GithubFill" />
                                 </rubyer:Tag.Header>
                                 Rubyer
                             </rubyer:Tag>

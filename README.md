@@ -1,5 +1,7 @@
 # Rubyer-WPF
 
+[GitHub](https://github.com/goensin/rubyer-wpf) 是项目主仓库，提供代码和版本发布。[Gitee](https://gitee.com/wuyanxin1028/rubyer-wpf) 同步主分支和版本标签。
+
 #### 介绍
 **更新 2.0.0 版本，更加通用主题，通过部分参数配置可以改变整体主题样式，重新优化了控件样式，增加动画效果和添加部分控件附加功能；** <br/>
 一款的 WPF 主题和控件包，免费开源，欢迎下载使用并点 ⭐；<br/>
@@ -7,7 +9,7 @@
 如果使用后感觉还不错，也可以提供一些捐赠作为作者持续更新的动力。
 
 #### 交流讨论
-欢迎提交 Issues
+欢迎在 [GitHub Issues](https://github.com/goensin/rubyer-wpf/issues) 反馈问题。
 
 #### 软件架构
 基于 .Net Framework 4.6 和 .Net Core 3.1 和 .Net 6 的 WPF 
@@ -140,22 +142,22 @@ ThemeManager.SwitchContainerCornerRadius(容器圆角半径值);
 
 #### Demo 截图
 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Button.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/InputBox.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/SelectBox.png" height="400"/><br/>  
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/RangeBar.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Icon.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/GroupBox.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Lists.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/DataGrid.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/TabControl.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/DateTime.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/MenuBar.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/TextBlock.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/PageBar.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Message.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/MessageBox.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Dialog.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Transition.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Badge.png" height="400"/><br/> 
-<img src="https://gitee.com/wuyanxin1028/rubyer-wpf/raw/master/Image/Loading.png" height="400"/><br/> 
+<img src="Image/Button.png" height="400"/><br/>
+<img src="Image/InputBox.png" height="400"/><br/>
+<img src="Image/SelectBox.png" height="400"/><br/>
+<img src="Image/RangeBar.png" height="400"/><br/>
+<img src="Image/Icon.png" height="400"/><br/>
+<img src="Image/GroupBox.png" height="400"/><br/>
+<img src="Image/Lists.png" height="400"/><br/>
+<img src="Image/DataGrid.png" height="400"/><br/>
+<img src="Image/TabControl.png" height="400"/><br/>
+<img src="Image/DateTime.png" height="400"/><br/>
+<img src="Image/MenuBar.png" height="400"/><br/>
+<img src="Image/TextBlock.png" height="400"/><br/>
+<img src="Image/PageBar.png" height="400"/><br/>
+<img src="Image/Message.png" height="400"/><br/>
+<img src="Image/MessageBox.png" height="400"/><br/>
+<img src="Image/Dialog.png" height="400"/><br/>
+<img src="Image/Transition.png" height="400"/><br/>
+<img src="Image/Badge.png" height="400"/><br/>
+<img src="Image/Loading.png" height="400"/><br/>
