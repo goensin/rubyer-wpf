@@ -50,6 +50,10 @@
                                           Content="圆角"
                                           IsChecked="False" />
 
+                                <CheckBox x:Name="pageSizeEditableCheckBox"
+                                          Content="每页数量可编辑"
+                                          IsChecked="True" />
+
                                 <TextBlock Text="按钮位置:" />
                                 <ComboBox x:Name="dockComboBox"
                                           Width="100"
@@ -73,6 +77,7 @@
                             <!--  默认页码条  -->
                             <rubyer:PageBar Margin="0 20 0 0"
                                             IsRound="{Binding IsChecked, ElementName=roundCheckBox}"
+                                            IsPageSizeEditable="{Binding IsChecked, ElementName=pageSizeEditableCheckBox}"
                                             IsShowPageSize="{Binding IsChecked, ElementName=pageSizeCheckBox}"
                                             IsShowTotal="{Binding IsChecked, ElementName=totleCheckBox}"
                                             ItemsDock="{Binding SelectedItem.Content, ElementName=dockComboBox}"
@@ -90,6 +95,7 @@
                             <rubyer:PageBar Style="{StaticResource TextPageBar}"
                                             Margin="0 20 0 0"
                                             IsRound="{Binding IsChecked, ElementName=roundCheckBox}"
+                                            IsPageSizeEditable="{Binding IsChecked, ElementName=pageSizeEditableCheckBox}"
                                             IsShowPageSize="{Binding IsChecked, ElementName=pageSizeCheckBox}"
                                             IsShowTotal="{Binding IsChecked, ElementName=totleCheckBox}"
                                             ItemsDock="{Binding SelectedItem.Content, ElementName=dockComboBox}"

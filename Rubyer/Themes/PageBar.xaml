@@ -112,14 +112,16 @@
                                        Text="{DynamicResource I18N_PageBar_Piece}"
                                        Visibility="{TemplateBinding IsShowTotal, Converter={StaticResource BooleanToVisibleConverter}}" />
 
-                            <ComboBox MinWidth="90"
+                            <ComboBox x:Name="PART_PageSizeComboBox"
+                                      MinWidth="90"
                                       VerticalAlignment="Center"
                                       rubyer:ControlHelper.FocusBorderBrush="{TemplateBinding SelectedBrush}"
                                       rubyer:ControlHelper.MouseOverBrush="{TemplateBinding SelectedBrush}"
                                       rubyer:InputBoxHelper.IsRound="{TemplateBinding IsRound}"
                                       rubyer:InputBoxHelper.PostContent="{DynamicResource I18N_PageBar_PageSize}"
+                                      IsEditable="{TemplateBinding IsPageSizeEditable}"
+                                      IsTextSearchEnabled="False"
                                       ItemsSource="{TemplateBinding PageSizeCollection}"
-                                      SelectedItem="{Binding PageSize, RelativeSource={RelativeSource AncestorType=rubyer:PageBar}}"
                                       Visibility="{TemplateBinding IsShowPageSize, Converter={StaticResource BooleanToVisibleConverter}}" />
                         </StackPanel>
                     </DockPanel>

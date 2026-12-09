@@ -269,7 +269,7 @@
                              rubyer:InputBoxHelper.PostContent="{Binding Path=(rubyer:InputBoxHelper.PostContent), RelativeSource={RelativeSource Mode=TemplatedParent}}"
                              rubyer:InputBoxHelper.PreContent="{Binding Path=(rubyer:InputBoxHelper.PreContent), RelativeSource={RelativeSource Mode=TemplatedParent}}"
                              rubyer:InputBoxHelper.Watermark="{Binding Path=(rubyer:InputBoxHelper.Watermark), RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                             Background="{TemplateBinding Background}"
+                             Background="Transparent"
                              IsReadOnly="{Binding IsReadOnly, RelativeSource={RelativeSource TemplatedParent}}" />
 
                     <Button x:Name="clearButton"
@@ -318,6 +318,9 @@
                 </MultiTrigger.Conditions>
                 <Setter TargetName="clearButton" Property="Visibility" Value="Visible" />
             </MultiTrigger>
+            <Trigger Property="rubyer:InputBoxHelper.IsRound" Value="True">
+                <Setter Property="rubyer:ControlHelper.CornerRadius" Value="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={StaticResource HalfOfDoubleConverter}}" />
+            </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 

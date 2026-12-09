@@ -16,8 +16,18 @@ namespace Rubyer
     /// <summary>
     /// 页码条
     /// </summary>
+    [TemplatePart(Name = PageSizeComboBoxPartName, Type = typeof(ComboBox))]
     public class PageBar : Control
     {
+        /// <summary>
+        /// 每页数量下拉框模板部件名称
+        /// </summary>
+        public const string PageSizeComboBoxPartName = "PART_PageSizeComboBox";
+
+        private ComboBox pageSizeComboBox;
+        private bool isUpdatingPageSizeComboBox;
+        private bool isArrowKeyNavigating;
+
         static PageBar()
         {
             DefaultStyleKeyProperty.OverrideMetadata(typeof(PageBar), new FrameworkPropertyMetadata(typeof(PageBar)));
@@ -162,8 +172,12 @@ namespace Rubyer
         private static void OnPageSizeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             PageBar pageBar = (PageBar)d;
-            CheckPageSize(pageBar);
+            if (pageBar.IsInitialized && CheckPageSize(pageBar))
+            {
+                return;
+            }
 
+            pageBar.SyncPageSizeComboBox();
             pageBar.PageIndex = 1;
             pageBar.ReFreshPageBar();
 
@@ -175,12 +189,40 @@ namespace Rubyer
             pageBar.PageSizeChangedCommand?.Execute(newValue);
         }
 
-        private static void CheckPageSize(PageBar pageBar)
+        private static bool CheckPageSize(PageBar pageBar)
         {
-            if (!pageBar.PageSizeCollection.Contains(pageBar.PageSize))
+            if (pageBar == null)
             {
-                pageBar.PageSize = pageBar.PageSizeCollection.FirstOrDefault();
+                return false;
             }
+
+            var collection = pageBar.PageSizeCollection;
+            if (pageBar.IsPageSizeEditable)
+            {
+                if (pageBar.PageSize <= 0)
+                {
+                    int fallback = collection?.FirstOrDefault(x => x > 0) ?? 0;
+                    if (fallback > 0 && pageBar.PageSize != fallback)
+                    {
+                        pageBar.SetCurrentValue(PageSizeProperty, fallback);
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            if (collection != null && !collection.Contains(pageBar.PageSize))
+            {
+                int fallback = collection.FirstOrDefault();
+                if (pageBar.PageSize != fallback)
+                {
+                    pageBar.SetCurrentValue(PageSizeProperty, fallback);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -190,6 +232,30 @@ namespace Rubyer
         {
             get { return (int)GetValue(PageSizeProperty); }
             set { SetValue(PageSizeProperty, value); }
+        }
+
+        /// <summary>
+        /// 每页数量是否可编辑
+        /// </summary>
+        public static readonly DependencyProperty IsPageSizeEditableProperty =
+            DependencyProperty.Register(nameof(IsPageSizeEditable), typeof(bool), typeof(PageBar), new PropertyMetadata(BooleanBoxes.FalseBox, OnIsPageSizeEditableChanged));
+
+        private static void OnIsPageSizeEditableChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            PageBar pageBar = (PageBar)d;
+            if (pageBar.IsInitialized)
+            {
+                CheckPageSize(pageBar);
+            }
+        }
+
+        /// <summary>
+        /// 每页数量是否可编辑
+        /// </summary>
+        public bool IsPageSizeEditable
+        {
+            get { return (bool)GetValue(IsPageSizeEditableProperty); }
+            set { SetValue(IsPageSizeEditableProperty, BooleanBoxes.Box(value)); }
         }
 
         /// <summary>
@@ -203,7 +269,11 @@ namespace Rubyer
 
         private static void OnPageSizeCollectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            CheckPageSize(d as PageBar);
+            PageBar pageBar = (PageBar)d;
+            if (pageBar.IsInitialized)
+            {
+                CheckPageSize(pageBar);
+            }
         }
 
         /// <summary>
@@ -365,11 +435,256 @@ namespace Rubyer
         }
 
         /// <inheritdoc/>
+        protected override void OnInitialized(EventArgs e)
+        {
+            base.OnInitialized(e);
+
+            if (PageSize != default(int) || ReadLocalValue(PageSizeCollectionProperty) != DependencyProperty.UnsetValue)
+            {
+                CheckPageSize(this);
+            }
+
+            SyncPageSizeComboBox();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+
+            if (e.Property == PageSizeCollectionProperty || e.Property == IsPageSizeEditableProperty)
+            {
+                SyncPageSizeComboBox();
+            }
+        }
+
+        /// <inheritdoc/>
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
 
+            RemoveHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnItemClick));
             AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnItemClick));
+
+            if (pageSizeComboBox != null)
+            {
+                pageSizeComboBox.SelectionChanged -= OnPageSizeComboBoxSelectionChanged;
+                pageSizeComboBox.PreviewTextInput -= OnPageSizeComboBoxPreviewTextInput;
+                pageSizeComboBox.PreviewKeyDown -= OnPageSizeComboBoxPreviewKeyDown;
+                pageSizeComboBox.RemoveHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnPageSizeComboBoxKeyDown));
+                pageSizeComboBox.GotKeyboardFocus -= OnPageSizeComboBoxGotKeyboardFocus;
+                pageSizeComboBox.LostKeyboardFocus -= OnPageSizeComboBoxLostKeyboardFocus;
+                pageSizeComboBox.DropDownClosed -= OnPageSizeComboBoxDropDownClosed;
+                pageSizeComboBox.Loaded -= OnPageSizeComboBoxLoaded;
+                DataObject.RemovePastingHandler(pageSizeComboBox, OnPageSizeComboBoxPasting);
+            }
+
+            pageSizeComboBox = GetTemplateChild(PageSizeComboBoxPartName) as ComboBox;
+
+            if (pageSizeComboBox != null)
+            {
+                pageSizeComboBox.SelectionChanged += OnPageSizeComboBoxSelectionChanged;
+                pageSizeComboBox.PreviewTextInput += OnPageSizeComboBoxPreviewTextInput;
+                pageSizeComboBox.PreviewKeyDown += OnPageSizeComboBoxPreviewKeyDown;
+                pageSizeComboBox.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnPageSizeComboBoxKeyDown), true);
+                pageSizeComboBox.GotKeyboardFocus += OnPageSizeComboBoxGotKeyboardFocus;
+                pageSizeComboBox.LostKeyboardFocus += OnPageSizeComboBoxLostKeyboardFocus;
+                pageSizeComboBox.DropDownClosed += OnPageSizeComboBoxDropDownClosed;
+                pageSizeComboBox.Loaded += OnPageSizeComboBoxLoaded;
+                DataObject.AddPastingHandler(pageSizeComboBox, OnPageSizeComboBoxPasting);
+            }
+
+            SyncPageSizeComboBox();
+        }
+
+        private void SyncPageSizeComboBox()
+        {
+            if (pageSizeComboBox == null)
+            {
+                return;
+            }
+
+            isUpdatingPageSizeComboBox = true;
+            try
+            {
+                if (PageSizeCollection != null && PageSizeCollection.Contains(PageSize))
+                {
+                    pageSizeComboBox.SelectedItem = PageSize;
+                    if (IsPageSizeEditable)
+                    {
+                        pageSizeComboBox.Text = PageSize.ToString();
+                    }
+                }
+                else if (IsPageSizeEditable)
+                {
+                    pageSizeComboBox.SelectedItem = null;
+                    pageSizeComboBox.Text = PageSize > 0 ? PageSize.ToString() : string.Empty;
+                }
+                else
+                {
+                    pageSizeComboBox.SelectedItem = null;
+                }
+            }
+            finally
+            {
+                isUpdatingPageSizeComboBox = false;
+            }
+        }
+
+        private void CommitPageSizeText()
+        {
+            if (pageSizeComboBox == null || !IsPageSizeEditable)
+            {
+                return;
+            }
+
+            string text = pageSizeComboBox.Text?.Trim();
+            if (int.TryParse(text, out int newPageSize) && newPageSize > 0)
+            {
+                if (PageSize != newPageSize)
+                {
+                    SetCurrentValue(PageSizeProperty, newPageSize);
+                }
+                else
+                {
+                    SyncPageSizeComboBox();
+                }
+            }
+            else
+            {
+                SyncPageSizeComboBox();
+            }
+        }
+
+        private void OnPageSizeComboBoxLoaded(object sender, RoutedEventArgs e)
+        {
+            SyncPageSizeComboBox();
+        }
+
+        private void OnPageSizeComboBoxSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isUpdatingPageSizeComboBox || pageSizeComboBox == null)
+            {
+                return;
+            }
+
+            if (IsPageSizeEditable && !pageSizeComboBox.IsDropDownOpen && !isArrowKeyNavigating)
+            {
+                return;
+            }
+
+            if (pageSizeComboBox.SelectedItem is int selectedSize && selectedSize > 0)
+            {
+                if (PageSize != selectedSize)
+                {
+                    SetCurrentValue(PageSizeProperty, selectedSize);
+                }
+                else
+                {
+                    SyncPageSizeComboBox();
+                }
+            }
+        }
+
+        private void OnPageSizeComboBoxPreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (!IsPageSizeEditable)
+            {
+                return;
+            }
+
+            e.Handled = string.IsNullOrEmpty(e.Text) || !e.Text.All(c => c >= '0' && c <= '9');
+        }
+
+        private void OnPageSizeComboBoxPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!IsPageSizeEditable)
+            {
+                return;
+            }
+
+            if (e.Key == Key.Space)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.Up || e.Key == Key.Down)
+            {
+                isArrowKeyNavigating = true;
+                return;
+            }
+
+            if (e.Key == Key.Enter && !pageSizeComboBox.IsDropDownOpen)
+            {
+                CommitPageSizeText();
+                if (e.OriginalSource is TextBox textBox)
+                {
+                    textBox.SelectAll();
+                }
+
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.Escape && !pageSizeComboBox.IsDropDownOpen)
+            {
+                SyncPageSizeComboBox();
+                e.Handled = true;
+            }
+        }
+
+        private void OnPageSizeComboBoxKeyDown(object sender, KeyEventArgs e)
+        {
+            isArrowKeyNavigating = false;
+        }
+
+        private void OnPageSizeComboBoxGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (IsPageSizeEditable && e.NewFocus is TextBox textBox)
+            {
+                InputMethod.SetIsInputMethodEnabled(textBox, false);
+            }
+        }
+
+        private void OnPageSizeComboBoxLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (IsPageSizeEditable && pageSizeComboBox != null && !pageSizeComboBox.IsKeyboardFocusWithin && !pageSizeComboBox.IsDropDownOpen)
+            {
+                CommitPageSizeText();
+            }
+        }
+
+        private void OnPageSizeComboBoxDropDownClosed(object sender, EventArgs e)
+        {
+            if (IsPageSizeEditable && pageSizeComboBox != null && !pageSizeComboBox.IsKeyboardFocusWithin)
+            {
+                CommitPageSizeText();
+            }
+        }
+
+        private void OnPageSizeComboBoxPasting(object sender, DataObjectPastingEventArgs e)
+        {
+            if (!IsPageSizeEditable)
+            {
+                return;
+            }
+
+            string text = null;
+            if (e.DataObject.GetDataPresent(DataFormats.UnicodeText))
+            {
+                text = e.DataObject.GetData(DataFormats.UnicodeText) as string;
+            }
+            else if (e.DataObject.GetDataPresent(DataFormats.Text))
+            {
+                text = e.DataObject.GetData(DataFormats.Text) as string;
+            }
+
+            text = text?.Trim();
+            if (string.IsNullOrEmpty(text) || !text.All(c => c >= '0' && c <= '9'))
+            {
+                e.CancelCommand();
+            }
         }
 
         private void OnItemClick(object sender, RoutedEventArgs e)
@@ -385,7 +700,7 @@ namespace Rubyer
         {
             PageItemInfos.Clear();
 
-            if (PageSize == 0 || Total == 0)
+            if (PageSize <= 0 || Total <= 0)
             {
                 return;
             }
