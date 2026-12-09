@@ -7,6 +7,14 @@
     </ResourceDictionary.MergedDictionaries>
 
     <Style BasedOn="{StaticResource RubyerExpander}" TargetType="rubyer:PropertyGridNestedEditor">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="rubyer:ControlHelper.CornerRadius" Value="0" />
+        <Setter Property="rubyer:HeaderHelper.Background" Value="Transparent" />
+        <Setter Property="rubyer:HeaderHelper.Padding" Value="6 6" />
+        <Setter Property="rubyer:HeaderHelper.VerticalAlignment" Value="Center" />
         <Setter Property="rubyer:ExpanderHelper.ExpandIconDock" Value="Left" />
     </Style>
 
@@ -37,7 +45,12 @@
     </DataTemplate>
 
     <DataTemplate x:Key="PropertyGridTextTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
-        <TextBox VerticalAlignment="Center" IsReadOnly="{Binding IsReadOnly}">
+        <TextBox HorizontalAlignment="Stretch"
+                 VerticalAlignment="Stretch"
+                 rubyer:ControlHelper.CornerRadius="0"
+                 Background="Transparent"
+                 BorderBrush="Transparent"
+                 IsReadOnly="{Binding IsReadOnly}">
             <TextBox.Text>
                 <Binding Mode="TwoWay"
                          Path="TextValue"
@@ -48,7 +61,8 @@
     </DataTemplate>
 
     <DataTemplate x:Key="PropertyGridBooleanTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
-        <CheckBox HorizontalAlignment="Left"
+        <CheckBox Margin="6 0"
+                  HorizontalAlignment="Left"
                   VerticalAlignment="Center"
                   IsChecked="{Binding BoolValue, Mode=TwoWay}"
                   IsEnabled="{Binding IsReadOnly, Converter={StaticResource BooleanToInverseConverter}}"
@@ -56,14 +70,22 @@
     </DataTemplate>
 
     <DataTemplate x:Key="PropertyGridEnumTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
-        <ComboBox VerticalAlignment="Center"
+        <ComboBox HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch"
+                  rubyer:ControlHelper.CornerRadius="0"
+                  Background="Transparent"
+                  BorderBrush="Transparent"
                   IsEnabled="{Binding IsReadOnly, Converter={StaticResource BooleanToInverseConverter}}"
                   ItemsSource="{Binding EnumValues}"
                   SelectedItem="{Binding EnumValue, Mode=TwoWay}" />
     </DataTemplate>
 
     <DataTemplate x:Key="PropertyGridNumericTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
-        <rubyer:NumericBox VerticalAlignment="Center"
+        <rubyer:NumericBox HorizontalAlignment="Stretch"
+                           VerticalAlignment="Stretch"
+                           rubyer:ControlHelper.CornerRadius="0"
+                           Background="Transparent"
+                           BorderBrush="Transparent"
                            IsReadOnly="{Binding IsReadOnly}"
                            NumericType="{Binding NumericType}"
                            ShowButton="False"
@@ -71,20 +93,32 @@
     </DataTemplate>
 
     <DataTemplate x:Key="PropertyGridDateTimeTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
-        <rubyer:DateTimePicker VerticalAlignment="Center"
+        <rubyer:DateTimePicker HorizontalAlignment="Stretch"
+                               VerticalAlignment="Stretch"
+                               rubyer:ControlHelper.CornerRadius="0"
+                               Background="Transparent"
+                               BorderBrush="Transparent"
                                IsEnabled="{Binding IsReadOnly, Converter={StaticResource BooleanToInverseConverter}}"
                                SelectedDateTime="{Binding DateTimeValue, Mode=TwoWay}" />
     </DataTemplate>
 
     <DataTemplate x:Key="PropertyGridColorTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
-        <rubyer:ColorPicker VerticalAlignment="Center"
+        <rubyer:ColorPicker HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            rubyer:ControlHelper.CornerRadius="0"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
                             IsEnabled="{Binding IsReadOnly, Converter={StaticResource BooleanToInverseConverter}}"
                             OptionalColors="{x:Null}"
                             Color="{Binding ColorValue, Mode=TwoWay}" />
     </DataTemplate>
 
     <DataTemplate x:Key="PropertyGridBrushTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
-        <rubyer:ColorPicker VerticalAlignment="Center"
+        <rubyer:ColorPicker HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            rubyer:ControlHelper.CornerRadius="0"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
                             IsEnabled="{Binding IsReadOnly, Converter={StaticResource BooleanToInverseConverter}}"
                             OptionalColors="{x:Null}"
                             Color="{Binding BrushColor, Mode=TwoWay}" />
@@ -93,7 +127,7 @@
     <DataTemplate x:Key="PropertyGridExpandableTemplate" DataType="{x:Type rubyer:PropertyGridProperty}">
         <rubyer:PropertyGridNestedEditor Padding="0"
                                          HorizontalAlignment="Stretch"
-                                         VerticalAlignment="Center"
+                                         VerticalAlignment="Stretch"
                                          Header="{Binding TypeDisplayName}"
                                          IsReadOnly="{Binding IsReadOnly}"
                                          LabelWidth="{Binding LabelWidth, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
@@ -112,11 +146,14 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center"
-                                       Foreground="{DynamicResource SecondaryForeground}"
-                                       Text="{Binding DisplayName}" />
+                            <Border Padding="8 4"
+                                    BorderBrush="{DynamicResource Border}"
+                                    BorderThickness="0 0 1 0">
+                                <TextBlock VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SecondaryForeground}"
+                                           Text="{Binding DisplayName}" />
+                            </Border>
                             <ContentPresenter Grid.Column="1"
-                                              Margin="6 2"
                                               Content="{Binding}"
                                               ContentTemplateSelector="{DynamicResource PropertyGridEditorTemplateSelector}" />
                         </Grid>
@@ -146,18 +183,22 @@
                     <ColumnDefinition Width="{Binding LabelWidth, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Padding="8 4"
-                        BorderBrush="{DynamicResource Border}"
-                        BorderThickness="0 0 1 0">
-                    <TextBlock HorizontalAlignment="{Binding HorizontalLabelAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
-                               VerticalAlignment="{Binding VerticalLabelAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
-                               Foreground="{DynamicResource DefaultForeground}"
-                               Text="{Binding DisplayName}"
-                               TextTrimming="CharacterEllipsis"
-                               ToolTip="{Binding Description}" />
+                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0 0 1 0">
+                    <rubyer:OverlayPanel>
+                        <rubyer:ControlMask Background="{Binding Path=(rubyer:ControlHelper.FocusedBrush), RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
+                                            IsActive="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGridItem}}"
+                                            MaskOpacity="{Binding Path=(rubyer:ControlHelper.MaskOpacity), RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
+                                            ParentElement="{Binding RelativeSource={RelativeSource AncestorType=rubyer:PropertyGridItem}}" />
+                        <TextBlock Margin="8 4"
+                                   HorizontalAlignment="{Binding HorizontalLabelAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
+                                   VerticalAlignment="{Binding VerticalLabelAlignment, RelativeSource={RelativeSource AncestorType=rubyer:PropertyGrid}}"
+                                   Foreground="{DynamicResource DefaultForeground}"
+                                   Text="{Binding DisplayName}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Description}" />
+                    </rubyer:OverlayPanel>
                 </Border>
                 <ContentPresenter Grid.Column="1"
-                                  Margin="6 2"
                                   Content="{Binding}"
                                   ContentTemplateSelector="{StaticResource PropertyGridEditorTemplateSelector}" />
             </Grid>
@@ -175,13 +216,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type rubyer:PropertyGridItem}">
-                    <rubyer:OverlayPanel x:Name="root">
-                        <rubyer:ControlMask Background="{Binding Path=(rubyer:ControlHelper.FocusedBrush), RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            IsActive="{TemplateBinding IsSelected}"
-                                            MaskOpacity="{Binding Path=(rubyer:ControlHelper.MaskOpacity), RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-
-                        <ContentPresenter />
-                    </rubyer:OverlayPanel>
+                    <ContentPresenter />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="{DynamicResource UnenableOpcity}" />
@@ -301,6 +336,7 @@
                             <Setter TargetName="scroller" Property="VerticalScrollBarVisibility" Value="Disabled" />
                             <Setter TargetName="border" Property="BorderThickness" Value="0" />
                             <Setter TargetName="border" Property="Background" Value="Transparent" />
+                            <Setter Property="Padding" Value="0" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="{DynamicResource UnenableOpcity}" />

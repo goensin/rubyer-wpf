@@ -127,7 +127,8 @@ namespace Rubyer
                 IsEmbedded = true,
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
-                Margin = new Thickness(8, 4, 0, 4),
+                Margin = new Thickness(0),
+                Padding = new Thickness(0),
             };
 
             _grid.SetBinding(PropertyGrid.SelectedObjectProperty, new Binding(nameof(SelectedObject)) { Source = this });
