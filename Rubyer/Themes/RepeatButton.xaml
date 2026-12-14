@@ -8,7 +8,9 @@
 
     <Style x:Key="RubyerRepeatButton"
            BasedOn="{StaticResource RubyerButtonBase}"
-           TargetType="{x:Type RepeatButton}" />
+           TargetType="{x:Type RepeatButton}">
+        <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False" />
+    </Style>
 
     <Style x:Key="LightRepeatButton"
            BasedOn="{StaticResource RubyerRepeatButton}"
