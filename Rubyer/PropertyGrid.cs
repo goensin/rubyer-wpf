@@ -2,6 +2,7 @@ using Rubyer.Commons.KnownBoxes;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -21,6 +22,7 @@ namespace Rubyer
         private readonly List<PropertyGridProperty> _properties = new List<PropertyGridProperty>();
         private readonly Dictionary<string, PropertyGridCategory> _categories = new Dictionary<string, PropertyGridCategory>();
         private PropertyGridItem _selectedContainer;
+        private PropertyGridDictionaryAdapter _dictionaryAdapter;
         private bool _listening;
         private bool _reloading;
 
@@ -312,44 +314,72 @@ namespace Rubyer
             _reloading = true;
             Detach();
             ClearProperties();
+            _dictionaryAdapter = null;
             SelectedProperty = null;
             _selectedContainer = null;
 
             if (SelectedObject != null)
             {
                 var miscCategory = GetMiscCategoryName();
-                foreach (PropertyDescriptor descriptor in TypeDescriptor.GetProperties(SelectedObject).Sort())
+                if (PropertyGridDictionaryHelper.TryCreateAdapter(SelectedObject, out var dictionaryAdapter))
                 {
-                    if (!descriptor.IsBrowsable)
+                    _dictionaryAdapter = dictionaryAdapter;
+                    int order = 0;
+                    foreach (var key in dictionaryAdapter.GetKeys())
                     {
-                        continue;
+                        var keyText = PropertyGridDictionaryHelper.FormatKey(key);
+                        var descriptor = new PropertyGridDictionaryEntryPropertyDescriptor(
+                            dictionaryAdapter,
+                            key,
+                            keyText,
+                            dictionaryAdapter.ValueType);
+                        var property = new PropertyGridProperty(
+                            SelectedObject,
+                            descriptor,
+                            miscCategory,
+                            keyText,
+                            string.Empty,
+                            order++,
+                            IsReadOnly);
+                        property.ValueChanged += OnPropertyValueChanged;
+                        _properties.Add(property);
                     }
+                }
+                else
+                {
+                    foreach (PropertyDescriptor descriptor in TypeDescriptor.GetProperties(SelectedObject).Sort())
+                    {
+                        if (!descriptor.IsBrowsable)
+                        {
+                            continue;
+                        }
 
-                    var display = descriptor.Attributes[typeof(DisplayAttribute)] as DisplayAttribute;
-                    if (display != null && display.GetAutoGenerateField() == false)
-                    {
-                        continue;
-                    }
+                        var display = descriptor.Attributes[typeof(DisplayAttribute)] as DisplayAttribute;
+                        if (display != null && display.GetAutoGenerateField() == false)
+                        {
+                            continue;
+                        }
 
-                    try
-                    {
-                        descriptor.GetValue(SelectedObject);
-                    }
-                    catch
-                    {
-                        continue;
-                    }
+                        try
+                        {
+                            descriptor.GetValue(SelectedObject);
+                        }
+                        catch
+                        {
+                            continue;
+                        }
 
-                    var property = new PropertyGridProperty(
-                        SelectedObject,
-                        descriptor,
-                        GetCategory(descriptor, display, miscCategory),
-                        GetDisplayName(descriptor, display),
-                        GetDescription(descriptor, display),
-                        GetOrder(display),
-                        IsReadOnly);
-                    property.ValueChanged += OnPropertyValueChanged;
-                    _properties.Add(property);
+                        var property = new PropertyGridProperty(
+                            SelectedObject,
+                            descriptor,
+                            GetCategory(descriptor, display, miscCategory),
+                            GetDisplayName(descriptor, display),
+                            GetDescription(descriptor, display),
+                            GetOrder(display),
+                            IsReadOnly);
+                        property.ValueChanged += OnPropertyValueChanged;
+                        _properties.Add(property);
+                    }
                 }
             }
 
@@ -374,7 +404,7 @@ namespace Rubyer
                 .OrderBy(x => x.Order)
                 .ThenBy(x => x.DisplayName, StringComparer.CurrentCulture);
 
-            if (!ShowCategories)
+            if (!ShowCategories || (IsEmbedded && _dictionaryAdapter != null))
             {
                 foreach (var property in properties)
                 {
@@ -455,6 +485,11 @@ namespace Rubyer
                 notifyPropertyChanged.PropertyChanged += OnComponentPropertyChanged;
             }
 
+            if (_dictionaryAdapter != null && SelectedObject is INotifyCollectionChanged notifyCollectionChanged)
+            {
+                notifyCollectionChanged.CollectionChanged += OnComponentCollectionChanged;
+            }
+
             foreach (var property in _properties)
             {
                 property.AttachDependencyListener();
@@ -475,6 +510,11 @@ namespace Rubyer
                 notifyPropertyChanged.PropertyChanged -= OnComponentPropertyChanged;
             }
 
+            if (SelectedObject is INotifyCollectionChanged notifyCollectionChanged)
+            {
+                notifyCollectionChanged.CollectionChanged -= OnComponentCollectionChanged;
+            }
+
             foreach (var property in _properties)
             {
                 property.DetachDependencyListener();
@@ -483,8 +523,42 @@ namespace Rubyer
             _listening = false;
         }
 
+        private void OnComponentCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            ReloadProperties();
+        }
+
         private void OnComponentPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (_dictionaryAdapter != null)
+            {
+                if (string.IsNullOrEmpty(e.PropertyName))
+                {
+                    if (_dictionaryAdapter.Count != _properties.Count)
+                    {
+                        ReloadProperties();
+                        return;
+                    }
+
+                    foreach (var property in _properties)
+                    {
+                        property.RefreshFromTarget();
+                    }
+
+                    return;
+                }
+
+                var target = _properties.FirstOrDefault(x => x.Name == e.PropertyName || x.DisplayName == e.PropertyName);
+                if (_dictionaryAdapter.Count != _properties.Count || target == null)
+                {
+                    ReloadProperties();
+                    return;
+                }
+
+                target.RefreshFromTarget();
+                return;
+            }
+
             if (string.IsNullOrEmpty(e.PropertyName))
             {
                 foreach (var property in _properties)

@@ -22,6 +22,24 @@ namespace RubyerDemo.ViewModels
         public PropertyGridViewModel()
         {
             SelectedObject = new PropertyGridSampleObject();
+            DictionaryObject = new Dictionary<string, object>
+            {
+                ["Title"] = "字典配置",
+                ["RetryCount"] = 3,
+                ["TimeoutSeconds"] = 12.5,
+                ["UseCache"] = true,
+                ["CreatedAt"] = new DateTime(2026, 1, 15, 9, 30, 0),
+                ["ThemeColor"] = Color.FromRgb(0x4C, 0xAF, 0x50),
+                ["Gender"] = Gender.Male,
+                ["Tags"] = new[] { "Dictionary", "WPF" },
+                ["Address"] = new PropertyGridAddress { City = "北京", Street = "海淀区" },
+                ["Nested"] = new Dictionary<string, object>
+                {
+                    ["Endpoint"] = "https://example.com",
+                    ["Port"] = 443,
+                },
+                ["EmptyNote"] = null,
+            };
             ShowCategories = true;
         }
 
@@ -30,6 +48,12 @@ namespace RubyerDemo.ViewModels
         /// </summary>
         [ObservableProperty]
         private PropertyGridSampleObject selectedObject;
+
+        /// <summary>
+        /// 字典编辑对象
+        /// </summary>
+        [ObservableProperty]
+        private Dictionary<string, object> dictionaryObject;
 
         /// <summary>
         /// 显示分类
@@ -245,6 +269,43 @@ namespace RubyerDemo.ViewModels
         [Category("数组")]
         [DisplayName("只读编号")]
         public IEnumerable<int> ReadOnlyNumbers { get; } = new List<int> { 1, 2, 3 };
+
+        /// <summary>
+        /// 扩展字典
+        /// </summary>
+        [Category("字典")]
+        [DisplayName("扩展属性")]
+        [Description("Dictionary<string, object> 支持直接展开并按值类型生成编辑器")]
+        public Dictionary<string, object> Extra { get; } = new Dictionary<string, object>
+        {
+            ["Label"] = "Rubyer",
+            ["Count"] = 10,
+            ["Ratio"] = 0.85,
+            ["Visible"] = true,
+            ["UpdateTime"] = new DateTime(2026, 6, 1),
+            ["Highlight"] = Color.FromRgb(0xFF, 0x98, 0x00),
+            ["Role"] = Gender.Female,
+            ["Items"] = new[] { "A", "B" },
+            ["Address"] = new PropertyGridAddress { City = "深圳", Street = "南山区" },
+            ["SubDict"] = new Dictionary<string, object>
+            {
+                ["Key1"] = "Value1",
+                ["Key2"] = 200,
+            },
+            ["NullableValue"] = null,
+        };
+
+        /// <summary>
+        /// 只读字典
+        /// </summary>
+        [Category("字典")]
+        [DisplayName("只读字典")]
+        [Description("IReadOnlyDictionary 只读展示")]
+        public IReadOnlyDictionary<string, string> ReadOnlyOptions { get; } = new Dictionary<string, string>
+        {
+            ["Env"] = "Production",
+            ["Region"] = "cn-east",
+        };
 
         /// <summary>
         /// 地址

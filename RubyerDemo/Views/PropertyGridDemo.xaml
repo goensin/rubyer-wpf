@@ -15,6 +15,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <controls:ControlDisplay Title="PropertyGrid" Description="通过 SelectedObject 编辑对象属性。支持 DisplayName、Description、Category、ReadOnly、Browsable 和 Display。&#x000A;布尔、枚举、数值、日期、颜色和可从字符串转换的类型会使用对应编辑器，复杂对象可展开。">
                     <Grid>
@@ -44,8 +45,22 @@
                     </Grid>
                 </controls:ControlDisplay>
 
-                <controls:ControlDisplay Title="当前值"
+                <controls:ControlDisplay Title="Dictionary&lt;string, object&gt;"
                                          Grid.Row="1"
+                                         Description="SelectedObject 直接绑定 Dictionary&lt;string, object&gt;，按键名显示并按值类型编辑。">
+                    <rubyer:PropertyGrid Height="420"
+                                         MinWidth="400"
+                                         HorizontalContentAlignment="Stretch"
+                                         HorizontalLabelAlignment="Center"
+                                         IsReadOnly="{Binding IsReadOnly}"
+                                         LabelWidth="140"
+                                         PropertyValueChanged="PropertyGrid_PropertyValueChanged"
+                                         SelectedObject="{Binding DictionaryObject}"
+                                         ShowCategories="{Binding ShowCategories}" />
+                </controls:ControlDisplay>
+
+                <controls:ControlDisplay Title="当前值"
+                                         Grid.Row="2"
                                          Description="属性修改会写回对象，外部修改也会刷新到属性网格。">
                     <TextBlock>
                         <Run Text="{Binding SelectedObject.Summary, Mode=OneWay}" />

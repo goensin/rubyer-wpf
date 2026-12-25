@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 
@@ -33,13 +34,14 @@ namespace Rubyer
             Category = category;
             Order = order;
             PropertyType = descriptor.PropertyType;
-            _descriptorReadOnly = descriptor.IsReadOnly;
             _value = SafeGet();
             EditType = PropertyType == typeof(object) && _value != null
                 ? _value.GetType()
                 : Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
             EditorKind = ResolveEditorKind();
+            _descriptorReadOnly = IsDescriptorReadOnly(descriptor, EditType, EditorKind, _value);
             _forceReadOnly = EditorKind == PropertyGridEditorKind.Text && IsCollection(PropertyType)
+                || PropertyGridDictionaryHelper.IsReadOnlyDictionaryType(PropertyType)
                 || IsReadOnlyCollection(_value);
             _isReadOnly = gridReadOnly || _descriptorReadOnly || _forceReadOnly;
             EnumValues = CreateEnumValues();
@@ -120,8 +122,13 @@ namespace Rubyer
         {
             get
             {
-                var type = EditType;
-                return type.Name;
+                var typeName = FormatTypeName(EditType);
+                if (PropertyGridDictionaryHelper.TryCreateAdapter(_value, out var dictionary))
+                {
+                    return string.Format(CultureInfo.CurrentCulture, "{0} ({1})", typeName, dictionary.Count);
+                }
+
+                return typeName;
             }
         }
 
@@ -157,7 +164,7 @@ namespace Rubyer
                 }
 
                 var converted = ConvertToPropertyType(value);
-                if (Equals(_value, converted))
+                if (Equals(_value, converted) || _descriptor.IsReadOnly)
                 {
                     return;
                 }
@@ -190,7 +197,7 @@ namespace Rubyer
                     return string.Empty;
                 }
 
-                var converter = TypeDescriptor.GetConverter(PropertyType);
+                var converter = TypeDescriptor.GetConverter(EditType);
                 if (converter != null && converter.CanConvertTo(typeof(string)))
                 {
                     return converter.ConvertToString(null, CultureInfo.CurrentCulture, _value);
@@ -255,7 +262,7 @@ namespace Rubyer
             {
                 if (value == null)
                 {
-                    if (Nullable.GetUnderlyingType(PropertyType) != null)
+                    if (Nullable.GetUnderlyingType(PropertyType) != null || PropertyType == typeof(object))
                     {
                         Value = null;
                     }
@@ -315,7 +322,7 @@ namespace Rubyer
 
         internal void CommitNestedValue(object value)
         {
-            if (IsReadOnly)
+            if (IsReadOnly || _descriptor.IsReadOnly)
             {
                 return;
             }
@@ -457,6 +464,11 @@ namespace Rubyer
                 type = _value.GetType();
             }
 
+            if (PropertyGridDictionaryHelper.IsDictionaryType(type))
+            {
+                return PropertyGridEditorKind.Expandable;
+            }
+
             if (IsEditableCollection(type))
             {
                 return PropertyGridEditorKind.Array;
@@ -535,7 +547,7 @@ namespace Rubyer
 
         private static bool IsExpandable(Type type)
         {
-            if (type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal))
+            if (type == typeof(object) || type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal))
             {
                 return false;
             }
@@ -586,7 +598,7 @@ namespace Rubyer
         private static bool IsEditableCollection(Type type)
         {
             type = Nullable.GetUnderlyingType(type) ?? type;
-            if (!IsCollection(type) || type == typeof(string))
+            if (!IsCollection(type) || type == typeof(string) || PropertyGridDictionaryHelper.IsDictionaryType(type))
             {
                 return false;
             }
@@ -669,12 +681,77 @@ namespace Rubyer
 
         private static bool IsReadOnlyCollection(object value)
         {
+            if (PropertyGridDictionaryHelper.TryCreateAdapter(value, out var dictionary))
+            {
+                return dictionary.IsReadOnly;
+            }
+
             if (value is string || value == null || value is Array || value is IList list && !list.IsReadOnly && !list.IsFixedSize)
             {
                 return false;
             }
 
             return value is IEnumerable;
+        }
+
+        private static bool IsDescriptorReadOnly(PropertyDescriptor descriptor, Type editType, PropertyGridEditorKind editorKind, object value)
+        {
+            if (HasExplicitReadOnlyAttribute(descriptor))
+            {
+                return true;
+            }
+
+            if (editorKind == PropertyGridEditorKind.Expandable
+                && value != null
+                && !editType.IsValueType
+                && PropertyGridDictionaryHelper.IsDictionaryType(editType))
+            {
+                return false;
+            }
+
+            return descriptor.IsReadOnly;
+        }
+
+        private static bool HasExplicitReadOnlyAttribute(PropertyDescriptor descriptor)
+        {
+            try
+            {
+                var propertyInfo = descriptor.ComponentType?.GetProperty(descriptor.Name);
+                if (propertyInfo != null)
+                {
+                    var explicitReadOnly = Attribute.GetCustomAttribute(propertyInfo, typeof(ReadOnlyAttribute), true) as ReadOnlyAttribute;
+                    return explicitReadOnly != null && explicitReadOnly.IsReadOnly;
+                }
+            }
+            catch
+            {
+            }
+
+            var readOnlyAttr = descriptor.Attributes[typeof(ReadOnlyAttribute)] as ReadOnlyAttribute;
+            return readOnlyAttr != null && readOnlyAttr.IsReadOnly;
+        }
+
+        private static string FormatTypeName(Type type)
+        {
+            if (type == null)
+            {
+                return string.Empty;
+            }
+
+            if (!type.IsGenericType)
+            {
+                return type.Name;
+            }
+
+            var name = type.Name;
+            var tickIndex = name.IndexOf('`');
+            if (tickIndex >= 0)
+            {
+                name = name.Substring(0, tickIndex);
+            }
+
+            var args = string.Join(", ", type.GetGenericArguments().Select(FormatTypeName));
+            return $"{name}<{args}>";
         }
 
         private static bool Contains(string source, string filter)
@@ -685,6 +762,7 @@ namespace Rubyer
         private void NotifyEditors()
         {
             OnPropertyChanged(nameof(Value));
+            OnPropertyChanged(nameof(TypeDisplayName));
             OnPropertyChanged(nameof(TextValue));
             OnPropertyChanged(nameof(BoolValue));
             OnPropertyChanged(nameof(NumericValue));
